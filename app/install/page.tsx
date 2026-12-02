@@ -1,4 +1,5 @@
 import { fieldOperationLabel } from '@/lib/data-mappings';
+import { isActiveField } from '@/lib/field-retirement';
 import { getCachedProbeAssignments } from '@/lib/data';
 import { getCachedRows } from '@/lib/supabase/adapter';
 import type { Field, FieldSeason, Probe, BillingEntity, Operation, Contact } from '@/lib/types';
@@ -53,6 +54,9 @@ async function getInstallData(): Promise<{ probeAssignments: InstallableProbeAss
 
         // Field season must be marked ready to install
         if (!fieldSeason.ready_to_install) return false;
+        const readyFieldId = fieldSeason.field?.[0]?.id;
+        const readyField = readyFieldId ? fieldMap.get(readyFieldId) : null;
+        if (readyField && !isActiveField(readyField)) return false;
 
         // Exclude already installed or removed probes
         const status = pa.probe_status?.value?.toLowerCase() || 'unassigned';
@@ -129,6 +133,9 @@ async function getInstallData(): Promise<{ probeAssignments: InstallableProbeAss
         if (!fieldSeason) return false;
         // Must be 2026 season
         if (fieldSeason.season != 2026) return false;
+        const assignFieldId = fieldSeason.field?.[0]?.id;
+        const assignField = assignFieldId ? fieldMap.get(assignFieldId) : null;
+        if (assignField && !isActiveField(assignField)) return false;
         // Must have a probe assigned
         const probeId = pa.probe?.[0]?.id;
         if (!probeId) return false;
@@ -175,6 +182,9 @@ async function getInstallData(): Promise<{ probeAssignments: InstallableProbeAss
         if (!fsId) return false;
         const fs = fieldSeasonMap.get(fsId);
         if (!fs || fs.season != 2026) return false;
+        const installedFieldId = fs.field?.[0]?.id;
+        const installedField = installedFieldId ? fieldMap.get(installedFieldId) : null;
+        if (installedField && !isActiveField(installedField)) return false;
         const status = pa.probe_status?.value?.toLowerCase();
         return status === 'installed' || status === 'removed';
       })

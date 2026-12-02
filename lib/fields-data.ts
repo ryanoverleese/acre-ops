@@ -3,6 +3,7 @@ import type { TableSelectOptions, DataFilter, Field, Operation, FieldSeason, Pro
 import { buildNotesThread, type NoteStage } from '@/lib/notes-thread';
 import { buildOperationMap, buildBillingToOperationMaps, fieldBilling, fieldOperationIds, fieldOperationLabel } from '@/lib/data-mappings';
 import { effectiveFieldAcresOrZero, loadBoundaryAcresByFieldId } from '@/lib/field-acres';
+import { isActiveField, type FieldNameLink } from '@/lib/field-retirement';
 
 export interface ProcessedProbeAssignment {
   id: number;
@@ -124,6 +125,8 @@ export interface ProcessedField {
   notesThread?: NoteStage[];
   // Billing entity name for display
   billingEntityName?: string;
+  /** Active fields that were merged into this one. */
+  mergedFrom?: FieldNameLink[];
 }
 
 export interface OperationOption {
@@ -169,6 +172,7 @@ export interface FieldsDataResult {
   probeAssignments: ProcessedProbeAssignment[];
   productsServices: ProductServiceOption[];
   selectOptions: SerializedSelectOptions;
+  retireTargets: FieldNameLink[];
 }
 
 export async function getFieldsData(season?: number): Promise<FieldsDataResult> {
@@ -231,6 +235,23 @@ export async function getFieldsData(season?: number): Promise<FieldsDataResult> 
     });
     const availableSeasons = Array.from(seasons).sort((a, b) => b.localeCompare(a));
 
+    const mergedFromById = new Map<number, FieldNameLink[]>();
+    for (const field of rawFields) {
+      const intoId = field.merged_into_field?.[0]?.id;
+      if (!intoId) continue;
+      const list = mergedFromById.get(intoId) || [];
+      list.push({ id: field.id, name: field.name || 'Unnamed Field' });
+      mergedFromById.set(intoId, list);
+    }
+    for (const list of mergedFromById.values()) {
+      list.sort((a, b) => a.name.localeCompare(b.name) || a.id - b.id);
+    }
+    const retireTargets: FieldNameLink[] = rawFields
+      .filter((field) => isActiveField(field))
+      .map((field) => ({ id: field.id, name: field.name || 'Unnamed Field' }))
+      .sort((a, b) => a.name.localeCompare(b.name) || a.id - b.id);
+    const visibleFields = rawFields.filter((field) => isActiveField(field));
+
     // Process fields - create one entry per field_season
     const processedFields: ProcessedField[] = [];
 
@@ -249,7 +270,7 @@ export async function getFieldsData(season?: number): Promise<FieldsDataResult> 
       }
     });
 
-    rawFields.forEach((field) => {
+    visibleFields.forEach((field) => {
       const billing = fieldBilling(field);
       const operationIds = fieldOperationIds(field, billingToOperationIds);
       const operationName = fieldOperationLabel(field, billingToOperationIds, operationMap);
@@ -323,6 +344,7 @@ export async function getFieldsData(season?: number): Promise<FieldsDataResult> 
           removalNotes: '',
           // Billing entity name
           billingEntityName: billing.label,
+          mergedFrom: mergedFromById.get(field.id) || [],
         });
       } else {
         // Create entry for each season
@@ -424,6 +446,7 @@ export async function getFieldsData(season?: number): Promise<FieldsDataResult> 
             notesThread: buildNotesThread({ fieldNote: fs.field_note, placementNotes: probe1Assignment?.placement_notes, installNotes: probe1Assignment?.install_notes, removalNotes: probe1Assignment?.removal_notes }),
             // Billing entity name
             billingEntityName: billing.label,
+            mergedFrom: mergedFromById.get(field.id) || [],
           });
         });
       }
@@ -547,6 +570,7 @@ export async function getFieldsData(season?: number): Promise<FieldsDataResult> 
         field_seasons: allSelectOptions.field_seasons || {},
         probe_assignments: allSelectOptions.probe_assignments || {},
       },
+      retireTargets,
     };
   } catch (error) {
     console.error('Error fetching fields data:', error);
@@ -557,6 +581,7 @@ export async function getFieldsData(season?: number): Promise<FieldsDataResult> 
       probes: [],
       availableSeasons: [String(new Date().getFullYear())],
       probeAssignments: [],
+      retireTargets: [],
       productsServices: [],
       selectOptions: { fields: {}, field_seasons: {}, probe_assignments: {} },
     };

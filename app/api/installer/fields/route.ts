@@ -1,4 +1,5 @@
 import { fieldBilling } from '@/lib/data-mappings';
+import { isActiveField } from '@/lib/field-retirement';
 import { withApiAuth } from '@/lib/supabase/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { getCachedRows } from '@/lib/supabase/adapter';
@@ -38,7 +39,8 @@ export const GET = withApiAuth(async function GET(request: NextRequest) {
       .filter(fs => Number(fs.season) === season)
       .map(fs => {
         const fieldId = fs.field?.[0]?.id;
-        const field = fieldId ? fieldMap.get(fieldId) : null;
+        const rawField = fieldId ? fieldMap.get(fieldId) : null;
+        const field = rawField && isActiveField(rawField) ? rawField : null;
         const operationName = fieldBilling(field).label;
         return {
           fieldSeasonId: fs.id,

@@ -1,4 +1,5 @@
 import { fieldOperationLabel } from '@/lib/data-mappings';
+import { activeFields } from '@/lib/field-retirement';
 import { effectiveFieldAcresOrZero, loadBoundaryAcresByFieldId } from '@/lib/field-acres';
 import { getCachedFields, getCachedBillingEntities, getCachedOperations, getCachedFieldSeasons, getCachedProbeAssignments, getCachedContacts } from '@/lib/data';
 import FieldLocationsClient, { FieldLocation } from './RouteClient';
@@ -59,7 +60,7 @@ async function getFieldLocations(): Promise<FieldLocation[]> {
     });
 
     // Convert all fields to FieldLocation objects
-    const fieldLocations: FieldLocation[] = fields.map((field) => {
+    const fieldLocations: FieldLocation[] = activeFields(fields).map((field) => {
       const operationName = fieldOperationLabel(field, billingToOperationMap, operationMap);
 
       const installLocation = installLocationMap.get(field.id);

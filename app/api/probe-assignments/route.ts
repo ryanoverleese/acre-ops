@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { getRow, addSpaceVariants, bustTableCache } from '@/lib/supabase/adapter';
 import type { Field, FieldSeason } from '@/lib/types';
 import { fetchElevation, fetchSoilType } from '@/lib/geo';
+import { isActiveField } from '@/lib/field-retirement';
 
 
 export const POST = withApiAuth(async function POST(request: NextRequest) {
@@ -32,6 +33,9 @@ export const POST = withApiAuth(async function POST(request: NextRequest) {
       const fieldId = fieldSeason.field?.[0]?.id;
       if (fieldId) {
         const field = await getRow<Field>('fields', fieldId);
+        if (!isActiveField(field)) {
+          return NextResponse.json({ error: 'That field is retired' }, { status: 409 });
+        }
         // Set placement defaults from field if not explicitly provided
         if (body.placement_lat === undefined && field.lat) createData.placement_lat = field.lat;
         if (body.placement_lng === undefined && field.lng) createData.placement_lng = field.lng;

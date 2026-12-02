@@ -44,6 +44,7 @@ const DYNAMIC_PAGES = [
   /^\/approve\/[^/]+\/[^/]+$/,
   /^\/review\/[^/]+\/[^/]+$/,
   /^\/field-info\/[^/]+\/[^/]+$/,
+  /^\/fields\/[^/]+$/,
 ];
 
 export const API_ROOTS = new Set<string>([

@@ -1,4 +1,5 @@
 import { fieldOperationLabel } from '@/lib/data-mappings';
+import { isActiveField } from '@/lib/field-retirement';
 import { getAllSelectOptions, getCachedRows } from '@/lib/supabase/adapter';
 import { getCachedProbeAssignments } from '@/lib/data';
 import type { Field, FieldSeason, Probe, Operation, BillingEntity, Contact, SelectOption } from '@/lib/types';
@@ -36,6 +37,11 @@ async function getWorkflowData(): Promise<{ earlyRemovals: EarlyRemovalData[]; s
 
     const currentSeason = new Date().getFullYear();
     const seasonFields: EarlyRemovalData[] = fieldSeasons
+      .filter((fs) => {
+        const fieldId = fs.field?.[0]?.id;
+        const field = fieldId ? fieldMap.get(fieldId) : null;
+        return !field || isActiveField(field);
+      })
       .filter((fs) => Number(fs.season) === currentSeason)
       // Removals is Acre Insights pull work — Complete DIY growers handle their own
       .filter((fs) => fs.service_type?.[0]?.value !== 'CropX Complete DIY')

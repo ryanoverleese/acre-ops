@@ -1,4 +1,5 @@
 import { getCachedOperations, getCachedFields, getCachedFieldSeasons, getCachedProbeAssignments, getCachedProbes, getCachedContacts } from '@/lib/data';
+import { isActiveField } from '@/lib/field-retirement';
 import CropXClient from './CropXClient';
 import { staffMetadata } from '@/lib/site-metadata';
 
@@ -103,6 +104,7 @@ export default async function CropXOrderPage() {
       const fieldRows: CropXFieldRow[] = [];
 
       for (const field of new Map(opFields.map(field => [field.id, field])).values()) {
+        if (!isActiveField(field)) continue;
         const fss = (fieldToFS.get(field.id) ?? []).filter((fs) => String(fs.season) === season);
         if (fss.length === 0) continue;
 

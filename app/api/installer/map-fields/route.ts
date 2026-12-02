@@ -1,4 +1,5 @@
 import { fieldOperationLabel } from '@/lib/data-mappings';
+import { isActiveField } from '@/lib/field-retirement';
 import { withApiAuth } from '@/lib/supabase/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/supabase/database';
@@ -49,14 +50,16 @@ export const GET = withApiAuth(async function GET(request: NextRequest) {
         .map(r => {
           const id = Number(r.field_id);
           const f = fieldMap.get(id);
+          if (!f || !isActiveField(f)) return null;
           return {
             id,
             name: f?.name || 'Unnamed',
             operation: labelFor(f),
             lat: f?.lat ?? null,
-            lng: f?.lng ?? null,
+            lng: f.lng ?? null,
           };
         })
+        .filter((row): row is NonNullable<typeof row> => row != null)
         .sort((a, b) => a.name.localeCompare(b.name));
       return NextResponse.json({ scope: 'all', fields: list });
     }
@@ -73,14 +76,16 @@ export const GET = withApiAuth(async function GET(request: NextRequest) {
     const list = [...seasonFieldIds]
       .map(id => {
         const f = fieldMap.get(id);
+        if (!f || !isActiveField(f)) return null;
         return {
           id,
           name: f?.name || 'Unnamed',
           operation: labelFor(f),
           lat: f?.lat ?? null,
-          lng: f?.lng ?? null,
+          lng: f.lng ?? null,
         };
       })
+      .filter((row): row is NonNullable<typeof row> => row != null)
       .sort((a, b) => a.name.localeCompare(b.name));
 
     return NextResponse.json({ scope: 'season', season, fields: list });

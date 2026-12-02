@@ -2,6 +2,7 @@ import { getRows, getCachedRows, getCachedAllSelectOptions } from '@/lib/supabas
 import type { WaterRec, FieldSeason, Field, Operation, Contact, ProbeAssignment } from '@/lib/types';
 import { buildOperationMap, buildBillingToOperationMaps } from '@/lib/data-mappings';
 import { effectiveFieldAcresOrZero, loadBoundaryAcresByFieldId } from '@/lib/field-acres';
+import { isActiveField } from '@/lib/field-retirement';
 import WaterRecsClient from './WaterRecsClient';
 import { valleyEnabled } from '@/lib/valley/client';
 import { loadRecPivotSnapshots } from '@/lib/valley/pivot-lock';
@@ -98,7 +99,7 @@ export default async function WaterRecsPage() {
       const opIds = fieldToOperation.get(fieldId) || [];
 
       const field = fieldMap.get(fieldId);
-      if (!field) return;
+      if (!field || !isActiveField(field)) return;
 
       for (const opId of opIds) {
       if (!opFieldsMap.has(opId)) opFieldsMap.set(opId, []);

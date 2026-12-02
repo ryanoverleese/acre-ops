@@ -1,4 +1,5 @@
 import { fieldBilling } from '@/lib/data-mappings';
+import { isActiveField } from '@/lib/field-retirement';
 import { effectiveFieldAcresOrZero, loadBoundaryAcresByFieldId } from '@/lib/field-acres';
 import { getCachedOperations, getCachedFields, getCachedFieldSeasons, getCachedBillingEntities, getCachedProbeAssignments, getCachedProbes, getCachedContacts } from '@/lib/data';
 import { getCachedAllSelectOptions } from '@/lib/supabase/adapter';
@@ -131,7 +132,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
 
   // Get fields belonging to this operation
   const operationFields = rawFields.filter(
-    (f) => f.billing_entity?.some(be => billingEntityIds.has(be.id))
+    (f) => isActiveField(f) && f.billing_entity?.some(be => billingEntityIds.has(be.id))
   );
   const fieldIds = new Set(operationFields.map((f) => f.id));
 

@@ -17,7 +17,7 @@ const sql: Sql = { query: query as Sql['query'], transaction };
 
 export default async function FieldsPage() {
   const currentYear = new Date().getFullYear();
-  const { fields, operations, billingEntities, probes, availableSeasons, probeAssignments, productsServices, selectOptions } = await getFieldsData(currentYear);
+  const { fields, operations, billingEntities, probes, availableSeasons, probeAssignments, productsServices, selectOptions, retireTargets } = await getFieldsData(currentYear);
 
   const fieldIds = [...new Set(
     fields.map((f) => f.id).filter((id) => Number.isSafeInteger(id) && id > 0),
@@ -36,6 +36,7 @@ export default async function FieldsPage() {
       initialProbeAssignments={probeAssignments}
       productsServices={productsServices}
       selectOptions={selectOptions}
+      retireTargets={retireTargets}
       initialBoundaries={initialBoundaries}
     />
   );

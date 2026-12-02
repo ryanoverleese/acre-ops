@@ -1,4 +1,5 @@
 import { getCachedOperations, getCachedFields, getCachedFieldSeasons, getCachedProbeAssignments, getCachedProbes, getCachedContacts } from '@/lib/data';
+import { isActiveField } from '@/lib/field-retirement';
 import ApprovalsClient from './ApprovalsClient';
 
 import { staffMetadata } from '@/lib/site-metadata';
@@ -112,7 +113,7 @@ async function getApprovalsData(): Promise<ApprovalsData> {
         const field = fieldSeason.field?.[0]?.id
           ? fieldMap.get(fieldSeason.field[0].id)
           : null;
-        if (!field) return [];
+        if (!field || !isActiveField(field)) return [];
 
         const linkedOperations = fieldToOperation.get(field.id) || [];
 
@@ -171,6 +172,8 @@ async function getApprovalsData(): Promise<ApprovalsData> {
     fieldSeasons.forEach((fs) => {
       const fieldId = fs.field?.[0]?.id;
       if (!fieldId) return;
+      const field = fieldMap.get(fieldId);
+      if (field && !isActiveField(field)) return;
       const linkedOperations = fieldToOperation.get(fieldId) || [];
       const seasonNum = Number(fs.season);
       if (!seasonNum) return;

@@ -47,6 +47,10 @@ export function authorizeActor(current: Actor,path: string,method: string) {
   if (current.kind==='customer' && path==='/api/notifications' && method==='POST') return;
   if (path === '/api/grower-activity' && method === 'POST' && current.kind === 'grower') return;
   if (current.kind==='grower') throw new DataError('Grower access is limited to grower pages',403);
+  if (method === 'POST' && /^\/api\/fields\/\d+\/retire$/.test(path)) {
+    if (current.kind !== 'staff') throw new DataError('Office access required', 403);
+    return;
+  }
   if (adminOnly.some(p=>matches(path,p)) && !(path==='/api/select-options' && method==='GET')) {
     if(current.kind!=='staff'||current.role!=='admin') throw new DataError('Administrator access required',403);
     return;
