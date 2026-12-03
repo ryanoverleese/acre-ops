@@ -1,4 +1,5 @@
 import { fieldBilling } from '@/lib/data-mappings';
+import { isActiveField } from '@/lib/field-retirement';
 
 /** One staff-map field. lat/lng are omitted when the field row has no coordinates. */
 export type StaffMapField = {
@@ -20,6 +21,7 @@ export type StaffMapFieldRow = {
   lng?: number | string | null;
   acres?: number | null;
   billing_entity?: { id: number; value: string }[];
+  retired_at?: string | null;
 };
 
 export type StaffMapSeasonRow = {
@@ -67,7 +69,7 @@ export function buildStaffMapFields({
   const add = (id: number) => {
     if (seen.has(id)) return;
     const field = fieldMap.get(id);
-    if (!field) return;
+    if (!field || !isActiveField(field)) return;
     const season = seasonByFieldId.get(id);
     const coords = hasMapCoords(field.lat, field.lng);
     const hasBoundary = bounded.has(id);

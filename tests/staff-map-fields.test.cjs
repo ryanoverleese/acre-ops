@@ -52,6 +52,15 @@ const fields = [
     acres: 90,
     billing_entity: [{ id: 3, value: 'Fishell Farms' }],
   },
+  {
+    id: 15,
+    name: 'Plantation',
+    lat: 40.2,
+    lng: -99.4,
+    acres: 101,
+    retired_at: '2026-12-02T00:00:00.000Z',
+    billing_entity: [{ id: 1, value: '37 Ag, Inc.' }],
+  },
 ];
 
 const fieldSeasons = [
@@ -59,6 +68,7 @@ const fieldSeasons = [
   { field: [{ id: 11, value: 'Season No Coords' }], crop: { id: 2, value: 'Soybeans' } },
   { field: [{ id: 14, value: 'Season And Boundary' }], crop: { id: 1, value: 'Corn' } },
   { field: [{ id: 14, value: 'Season And Boundary' }], crop: { id: 3, value: 'Duplicate' } },
+  { field: [{ id: 15, value: 'Plantation' }], crop: { id: 1, value: 'Corn' } },
 ];
 
 test('hasMapCoords rejects missing, zero, and non-numeric values', () => {
@@ -74,7 +84,7 @@ test('staff map includes every bounded field, including those with no current se
   const rows = buildStaffMapFields({
     fields,
     fieldSeasons,
-    boundedFieldIds: [62, 12, 14],
+    boundedFieldIds: [62, 12, 14, 15],
   });
   const byId = new Map(rows.map((row) => [row.id, row]));
 
@@ -110,6 +120,7 @@ test('staff map includes every bounded field, including those with no current se
 
   assert.equal(byId.has(11), false); // season but no coords and no boundary
   assert.equal(byId.has(13), false); // no season, no boundary
+  assert.equal(byId.has(15), false); // retired, even with a season and a boundary
 });
 
 test('staff map page loads all boundary field ids and draws them regardless of season', () => {

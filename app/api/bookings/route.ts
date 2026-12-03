@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getCachedRows } from '@/lib/supabase/adapter';
 import type { FieldSeason, Field, Contact, Operation, ProbeAssignment } from '@/lib/types';
 import { buildOperationMap, buildBillingToOperationMaps } from '@/lib/data-mappings';
+import { isActiveField } from '@/lib/field-retirement';
 
 export const revalidate = 600; // Cache for 10 minutes
 
@@ -35,6 +36,7 @@ export const GET = withApiAuth(async function GET() {
       const fieldId = fs.field?.[0]?.id;
       if (!fieldId) continue;
       const field = fieldMap.get(fieldId);
+      if (field && !isActiveField(field)) continue;
       const opIds = [...new Set((field?.billing_entity || []).flatMap(be => billingToOperationIds.get(be.id) || []))];
       if (fs.service_type?.[0]?.value === 'CropX Complete DIY') continue;
 

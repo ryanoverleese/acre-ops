@@ -4,6 +4,7 @@ import { getCachedRows, getRows } from '@/lib/supabase/adapter';
 import { getProbeAssignments } from '@/lib/data';
 import type { Field, FieldSeason, Probe, Operation, BillingEntity, Contact } from '@/lib/types';
 import { buildOperationMap, buildBillingToOperationMaps } from '@/lib/data-mappings';
+import { isActiveField } from '@/lib/field-retirement';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,6 +47,9 @@ export const GET = withApiAuth(async function GET(request: NextRequest) {
       if (!fsId) continue;
       const fs = fieldSeasonMap.get(fsId);
       if (!fs) continue;
+      const summaryFieldId = fs.field?.[0]?.id;
+      const summaryField = summaryFieldId ? fieldMap.get(summaryFieldId) : null;
+      if (summaryField && !isActiveField(summaryField)) continue;
       if (Number(fs.season) !== season) continue;
       if (fs.service_type?.[0]?.value === 'CropX Complete DIY') continue;
       if (!pa.probe?.[0]?.id) continue; // must have a probe assigned

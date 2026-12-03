@@ -1,4 +1,5 @@
 import { getOperations, getContacts, getBillingEntities, getFields, getProbes } from '@/lib/data';
+import { isActiveField } from '@/lib/field-retirement';
 import { getTableFieldOptions } from '@/lib/supabase/adapter';
 import CRMClient from './CRMClient';
 
@@ -69,6 +70,7 @@ async function getCRMData() {
 
     const operationFieldCount = new Map<number, number>();
     fields.forEach((field) => {
+      if (!isActiveField(field)) return;
       const opIds = new Set((field.billing_entity || []).flatMap(be => [...(beToOperations.get(be.id) || [])]));
       for(const opId of opIds) operationFieldCount.set(opId, (operationFieldCount.get(opId) || 0) + 1);
     });;

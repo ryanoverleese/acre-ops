@@ -19,6 +19,9 @@ import { useOperationFocus } from '@/lib/OperationFocusContext';
 import { fieldBilling } from '@/lib/data-mappings';
 import { compareProbePinOrder } from '@/lib/probe-pin-label';
 import { formatRemovalWhen } from '@/lib/removal-time';
+import FieldMergeLine from '@/components/fields/FieldMergeLine';
+import FieldRetireDialog from '@/components/fields/FieldRetireDialog';
+import type { FieldNameLink } from '@/lib/field-retirement';
 
 const FieldsMap = dynamic(() => import('@/components/FieldsMap'), {
   ssr: false,
@@ -46,6 +49,7 @@ interface FieldsClientProps {
   initialProbeAssignments: ProcessedProbeAssignment[];
   productsServices: ProductServiceOption[];
   selectOptions: SerializedSelectOptions;
+  retireTargets: FieldNameLink[];
   /** SSR boundary geometries so Map thumbs don't wait on a client refetch. */
   initialBoundaries?: FieldBoundaryCollection;
 }
@@ -158,6 +162,7 @@ export default function FieldsClient({
   initialProbeAssignments,
   productsServices,
   selectOptions,
+  retireTargets,
   initialBoundaries = { type: 'FeatureCollection', features: [] },
 }: FieldsClientProps) {
   const { focusedOperation } = useOperationFocus();
@@ -2830,7 +2835,10 @@ export default function FieldsClient({
           <div className="detail-panel-overlay" onClick={handleClosePanel}>
             <div className="detail-panel" onClick={(e) => e.stopPropagation()}>
               <div className="detail-panel-header">
-                <h3>{selectedField.name}</h3>
+                <div>
+                  <h3>{selectedField.name}</h3>
+                  <FieldMergeLine mergedFrom={selectedField.mergedFrom} />
+                </div>
                 <button className="close-btn" onClick={handleClosePanel}>
                   <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="20" height="20">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -3375,6 +3383,7 @@ export default function FieldsClient({
                 ) : (
                   <>
                     <button className="btn btn-secondary fields-delete-btn-danger" onClick={handleDelete}>Delete</button>
+                    <FieldRetireDialog fieldId={selectedField.id} fieldName={selectedField.name} targets={retireTargets} />
                     {selectedField.fieldSeasonId && (
                       <>
                         <button className="btn btn-secondary" onClick={() => setShowSeasonFieldsEdit(true)}>

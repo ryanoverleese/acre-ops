@@ -1,4 +1,5 @@
 import { getOperations, getContacts, getBillingEntities, getFields, getProbes } from '@/lib/data';
+import { isActiveField } from '@/lib/field-retirement';
 import { buildOperationMap, buildBillingEntityMap, buildBillingToOperationMaps, buildOperationToBillingEntityMap } from '@/lib/data-mappings';
 import { listGrowerActivityForOffice } from '@/lib/supabase/grower-activity';
 import type { GrowerActivityFarm } from '@/lib/grower-activity-display';
@@ -47,6 +48,7 @@ async function getOperationsData(): Promise<{
     // Count fields per operation (field -> billing_entity -> operation)
     const operationFieldCount = new Map<number, number>();
     fields.forEach((field) => {
+      if (!isActiveField(field)) return;
       const opIds = new Set((field.billing_entity || []).flatMap(be => [...(billingToOperationIds.get(be.id) || [])]));
       for(const opId of opIds) operationFieldCount.set(opId, (operationFieldCount.get(opId) || 0) + 1);
     });;

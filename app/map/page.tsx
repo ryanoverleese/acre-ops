@@ -1,4 +1,5 @@
 import { effectiveFieldAcres, loadBoundaryAcresByFieldId, loadBoundedFieldIds } from '@/lib/field-acres';
+import { activeFields } from '@/lib/field-retirement';
 import { getCachedRows } from '@/lib/supabase/adapter';
 import type { Field, Operation, Contact, ProbeAssignment, Repair, FieldSeason } from '@/lib/types';
 import MapClient from './MapClient';
@@ -24,7 +25,7 @@ export default async function MapPage() {
       loadBoundedFieldIds(),
     ]);
 
-  const fieldsWithBoundaryAcres = fields.map((field) => {
+  const fieldsWithBoundaryAcres = activeFields(fields).map((field) => {
     const acres = effectiveFieldAcres(field.acres, boundaryAcres.get(field.id));
     return acres == null ? field : { ...field, acres };
   });

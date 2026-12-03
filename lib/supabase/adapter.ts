@@ -206,6 +206,9 @@ export async function decodeWrite(table: string, data: Row) {
       }
       joins.push({...join,ids}); continue;
     }
+    if (table === 'fields' && ['retired_at', 'retired_reason', 'merged_into_field', 'merged_into_field_id'].includes(name)) {
+      throw new DataError('Retire a field with the retire action');
+    }
     const c = meta.columns.find(c => fieldName(table,c) === name);
     if (!c || c.identity || c.name === 'baserow_id' || table === 'fields' && c.name === 'billing_entity_id') throw new DataError(`Field is not writable: ${name}`);
     columns[c.name] = c.target ? await relationId(c.target, value) : scalar(value,c);

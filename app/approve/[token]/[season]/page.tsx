@@ -1,4 +1,5 @@
 import { getCachedOperations, getCachedFields, getCachedFieldSeasons, getCachedBillingEntities, getCachedProbeAssignments, getCachedProbes, getCachedContacts } from '@/lib/data';
+import { isActiveField } from '@/lib/field-retirement';
 import { fetchElevation, fetchSoilType } from '@/lib/geo';
 import ApprovalClient from './ApprovalClient';
 import { staffMetadata } from '@/lib/site-metadata';
@@ -79,7 +80,7 @@ export default async function ApprovePage({ params, searchParams }: PageProps) {
 
   // Get fields belonging to this operation (via billing entity)
   const operationFields = rawFields.filter(
-    (f) => f.billing_entity?.some(be => billingEntityIds.has(be.id))
+    (f) => isActiveField(f) && f.billing_entity?.some(be => billingEntityIds.has(be.id))
   );
   const fieldIds = new Set(operationFields.map((f) => f.id));
 

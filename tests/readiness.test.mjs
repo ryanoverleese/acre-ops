@@ -57,7 +57,7 @@ test('every page and API root is a known route, and unknown URLs are not', () =>
     assert.equal(routes.isKnownAppRoute(`/api/${name}/1/extra`), true, name);
   }
 
-  for (const missing of ['/this-page-does-not-exist', '/approve', '/approve/only-token', '/api/not-a-real-root', '/fields/extra']) {
+  for (const missing of ['/this-page-does-not-exist', '/approve', '/approve/only-token', '/api/not-a-real-root', '/fields/extra/more']) {
     assert.equal(routes.isKnownAppRoute(missing), false, missing);
   }
   assert.equal(routes.isKnownAppRoute('/login/'), true);
@@ -145,10 +145,10 @@ test('known routes still enter auth; only unknown paths skip it for a 404', () =
   assert.match(middleware, /loginUrl\.searchParams\.set\('callbackUrl', pathname\)/);
   assert.match(middleware, /const PUBLIC_ROUTES = \[/);
 
-  for (const pathName of ['/', '/login', '/fields', '/install', '/api/ping', '/api/fields', '/installer', '/approve/token/2026']) {
+  for (const pathName of ['/', '/login', '/fields', '/fields/15', '/install', '/api/ping', '/api/fields', '/installer', '/approve/token/2026']) {
     assert.equal(routes.isKnownAppRoute(pathName), true, pathName);
   }
-  for (const pathName of ['/this-page-does-not-exist', '/api/not-a-real-root', '/fields/extra']) {
+  for (const pathName of ['/this-page-does-not-exist', '/api/not-a-real-root', '/fields/extra/more']) {
     assert.equal(routes.isKnownAppRoute(pathName), false, pathName);
   }
 });

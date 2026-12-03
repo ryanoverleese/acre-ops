@@ -1874,6 +1874,25 @@
           "type": "text",
           "required": false,
           "identity": false
+        },
+        {
+          "name": "retired_at",
+          "type": "timestamptz",
+          "required": false,
+          "identity": false
+        },
+        {
+          "name": "retired_reason",
+          "type": "text",
+          "required": false,
+          "identity": false
+        },
+        {
+          "name": "merged_into_field_id",
+          "type": "bigint",
+          "required": false,
+          "identity": false,
+          "target": "fields"
         }
       ],
       "read": "fields_calculated"

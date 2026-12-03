@@ -68,6 +68,11 @@ export interface Field {
   plss_range?: number;
   plss_section?: number;
   plss_description?: string;
+  /** Set when the field has been retired. Null while it is active. */
+  retired_at?: string | null;
+  retired_reason?: string | null;
+  /** Surviving field when this field was merged. */
+  merged_into_field?: { id: number; value: string }[];
 }
 
 export interface Probe {

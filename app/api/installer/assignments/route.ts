@@ -1,5 +1,6 @@
 import { buildNotesThread } from '@/lib/notes-thread';
 import { fieldOperationLabel } from '@/lib/data-mappings';
+import { isActiveField } from '@/lib/field-retirement';
 import { withApiAuth } from '@/lib/supabase/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { getCachedRows, getRows } from '@/lib/supabase/adapter';
@@ -81,6 +82,9 @@ export const GET = withApiAuth(async function GET(request: NextRequest) {
         // When all=1, exclude already-installed to keep the ad-hoc picker clean.
         const status = (pa.probe_status?.value ?? '').toLowerCase();
         const isInstalled = status === 'installed';
+        const fieldId = fs.field?.[0]?.id;
+        const field = fieldId ? fieldMap.get(fieldId) : null;
+        if (field && !isActiveField(field)) return false;
         if (all) {
           // Ad-hoc picker: any field with a probe assigned, not yet installed
           if (isInstalled) return false;

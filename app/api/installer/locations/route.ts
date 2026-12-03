@@ -1,4 +1,5 @@
 import { fieldOperationLabel } from '@/lib/data-mappings';
+import { activeFields } from '@/lib/field-retirement';
 import { effectiveFieldAcresOrZero, loadBoundaryAcresByFieldId } from '@/lib/field-acres';
 import { withApiAuth } from '@/lib/supabase/api';
 import { NextResponse } from 'next/server';
@@ -80,7 +81,7 @@ export const GET = withApiAuth(async function GET() {
       }
     });
 
-    const result: InstallerFieldLocation[] = fields
+    const result: InstallerFieldLocation[] = activeFields(fields)
       .map((field) => {
         const operationName = fieldOperationLabel(field, billingToOperationMap, operationMap);
         const installLocation = installLocationMap.get(field.id);
