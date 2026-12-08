@@ -45,6 +45,7 @@ const navSections: NavSection[] = [
   {
     title: 'Reports',
     items: [
+      { name: 'Legal locations', href: '/legal', icon: 'pin' },
       { name: 'Water Recs', href: '/water-recs', icon: 'edit' },
       { name: 'Valley Pivots', href: '/valley-pivots', icon: 'pivot' },
       { name: 'Billing', href: '/billing', icon: 'dollar' },
@@ -173,6 +174,12 @@ const icons: Record<string, ReactNode> = {
   layers: (
     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+    </svg>
+  ),
+  pin: (
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 21s7-5.4 7-11a7 7 0 10-14 0c0 5.6 7 11 7 11z" />
+      <circle cx="12" cy="10" r="2.5" strokeWidth={2} />
     </svg>
   ),
   pivot: (

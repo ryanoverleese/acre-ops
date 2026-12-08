@@ -1876,6 +1876,12 @@
           "identity": false
         },
         {
+          "name": "allocation_in_per_year",
+          "type": "numeric",
+          "required": false,
+          "identity": false
+        },
+        {
           "name": "retired_at",
           "type": "timestamptz",
           "required": false,

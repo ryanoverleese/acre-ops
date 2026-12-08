@@ -47,6 +47,7 @@ export const PAGE_COPY = {
   equipmentWeather: ['Equipment weather stations', 'Weather station inventory in the equipment section.'],
   fieldInfo: ['Field information', 'Shared field sheet for someone who received this link.'],
   fields: ['Fields', 'Field list and season status for signed-in staff.'],
+  legal: ['Legal locations', 'Field legal locations and boundaries for signed-in staff.'],
   route: ['Locations', 'Install locations for signed-in staff.'],
   seasonReadiness: ['Season readiness', 'Season readiness checklist for signed-in staff.'],
   settings: ['Settings', 'Workspace settings for signed-in Acre Insights staff.'],

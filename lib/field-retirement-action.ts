@@ -5,6 +5,7 @@ import { query, touched, transaction } from './supabase/database';
 import { DataError, positiveId } from './supabase/registry';
 import type { Field } from './types';
 import { activeFields, isActiveField, mergedIntoLink, type FieldNameLink } from './field-retirement';
+import { loadFieldLegal } from './legal-locations';
 
 export type FieldRecordPage = {
   id: number;
@@ -15,6 +16,8 @@ export type FieldRecordPage = {
   mergedInto: FieldNameLink | null;
   mergedFrom: FieldNameLink[];
   targets: FieldNameLink[];
+  legal: string | null;
+  allocationInPerYear: number | null;
 };
 
 function fieldLabel(field: { id: number; name?: string | null }): FieldNameLink {
@@ -39,6 +42,10 @@ export async function loadFieldRecordPage(id: number): Promise<FieldRecordPage |
   const targets = activeFields(all)
     .map((row) => fieldLabel(row))
     .sort((a, b) => a.name.localeCompare(b.name) || a.id - b.id);
+  const allocation = field.allocation_in_per_year;
+  const allocationInPerYear = allocation == null || !Number.isFinite(Number(allocation)) ? null : Number(allocation);
+  let legal: string | null = null;
+  try { legal = await loadFieldLegal(field.id); } catch { legal = null; }
   return {
     id: field.id,
     name: field.name || 'Field',
@@ -48,6 +55,8 @@ export async function loadFieldRecordPage(id: number): Promise<FieldRecordPage |
     mergedInto: mergedIntoLink(field),
     mergedFrom,
     targets,
+    legal,
+    allocationInPerYear,
   };
 }
 
