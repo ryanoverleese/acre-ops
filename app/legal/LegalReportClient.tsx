@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import SearchableSelect from '@/components/SearchableSelect';
 import BoundaryPrintMap from '@/components/legal/BoundaryPrintMap';
-import { formatAllocation } from '@/lib/allocation';
 import { legalDownloadName, legalGeoJSON, legalKml, type LegalExportField } from '@/lib/legal-export';
 
 export type LegalOperationOption = { id: number; name: string };
@@ -137,10 +136,6 @@ export default function LegalReportClient({ operations }: { operations: LegalOpe
                 <div>
                   <dt>Centroid</dt>
                   <dd>{coord(field)}</dd>
-                </div>
-                <div>
-                  <dt>Allocation</dt>
-                  <dd>{formatAllocation(field.allocationInPerYear)}</dd>
                 </div>
               </dl>
               <BoundaryPrintMap geometry={field.geometry} />

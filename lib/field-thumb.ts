@@ -100,3 +100,82 @@ export function layoutFieldThumb(rings: LngLat[][], size: number): ThumbLayout |
   if (!tiles.length || !parts.length) return null;
   return { zoom, tiles, path: parts.join('') };
 }
+
+/** Fraction of the boundary span added on each side of the report map. */
+export const BOUNDARY_FRAME_PAD = 0.06;
+
+export type BoundaryFrame = ThumbLayout & { width: number; height: number };
+
+/**
+ * Report map framed on the boundary. The view is the boundary box plus a small
+ * margin, in the boundary's own shape, so a partial section is not shown at
+ * section scale inside a square.
+ */
+export function layoutBoundaryFrame(rings: LngLat[][], maxEdge = 640): BoundaryFrame | null {
+  if (!rings.length || maxEdge < 64) return null;
+  let west = Infinity;
+  let south = Infinity;
+  let east = -Infinity;
+  let north = -Infinity;
+  for (const ring of rings) {
+    for (const [lng, lat] of ring) {
+      if (lng < west) west = lng;
+      if (lng > east) east = lng;
+      if (lat < south) south = lat;
+      if (lat > north) north = lat;
+    }
+  }
+  const spanX = east - west;
+  const spanY = north - south;
+  if (!Number.isFinite(west) || spanX < 1e-8 || spanY < 1e-8) return null;
+
+  const padX = spanX * BOUNDARY_FRAME_PAD;
+  const padY = spanY * BOUNDARY_FRAME_PAD;
+  west -= padX;
+  east += padX;
+  south -= padY;
+  north += padY;
+
+  let zoom = 2;
+  for (let z = 19; z >= 2; z--) {
+    const nw = world(west, north, z);
+    const se = world(east, south, z);
+    if (Math.max(Math.abs(se.x - nw.x), Math.abs(se.y - nw.y)) <= maxEdge) {
+      zoom = z;
+      break;
+    }
+  }
+
+  const origin = world(west, north, zoom);
+  const opposite = world(east, south, zoom);
+  const width = opposite.x - origin.x;
+  const height = opposite.y - origin.y;
+  if (width < 1 || height < 1) return null;
+
+  const x0 = Math.floor(origin.x / 256);
+  const y0 = Math.floor(origin.y / 256);
+  const x1 = Math.floor((origin.x + width - 0.01) / 256);
+  const y1 = Math.floor((origin.y + height - 0.01) / 256);
+  const tiles: ThumbTile[] = [];
+  for (let tx = x0; tx <= x1; tx++) {
+    for (let ty = y0; ty <= y1; ty++) {
+      tiles.push({
+        url: FIELD_THUMB_TILE.replace('{x}', String(tx)).replace('{y}', String(ty)).replace('{z}', String(zoom)),
+        left: tx * 256 - origin.x,
+        top: ty * 256 - origin.y,
+        size: 256,
+      });
+    }
+  }
+  const parts: string[] = [];
+  for (const ring of rings) {
+    if (ring.length < 3) continue;
+    const pts = ring.map(([lng, lat]) => {
+      const point = world(lng, lat, zoom);
+      return `${(point.x - origin.x).toFixed(2)} ${(point.y - origin.y).toFixed(2)}`;
+    });
+    parts.push(`M${pts[0]}L${pts.slice(1).join('L')}Z`);
+  }
+  if (!tiles.length || !parts.length) return null;
+  return { zoom, tiles, path: parts.join(''), width, height };
+}

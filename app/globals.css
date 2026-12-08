@@ -13654,8 +13654,9 @@ a.grower-activity-jump {
 }
 .legal-map {
   position: relative;
-  width: 100%;
-  aspect-ratio: 1;
+  width: min(100%, calc(420px * var(--legal-aspect, 1.4)));
+  aspect-ratio: var(--legal-aspect, 1.4);
+  margin-inline: auto;
   overflow: hidden;
   border-radius: var(--radius-sm);
   background: var(--bg-secondary);
@@ -13679,10 +13680,6 @@ a.grower-activity-jump {
   .legal-card {
     break-inside: avoid;
     box-shadow: none;
-  }
-  .legal-map {
-    height: 240px;
-    aspect-ratio: auto;
   }
 }
 

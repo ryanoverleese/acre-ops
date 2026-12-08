@@ -1,9 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
-import { collectThumbRings, layoutFieldThumb, type LngLat } from '@/lib/field-thumb';
-
-const MAP_SIZE = 640;
+import { useMemo, type CSSProperties } from 'react';
+import { collectThumbRings, layoutBoundaryFrame, type LngLat } from '@/lib/field-thumb';
 
 export default function BoundaryPrintMap({
   geometry,
@@ -13,13 +11,13 @@ export default function BoundaryPrintMap({
   const layout = useMemo(() => {
     const rings: LngLat[][] = [];
     if (geometry?.coordinates) collectThumbRings(geometry.coordinates, rings);
-    return layoutFieldThumb(rings, MAP_SIZE);
+    return layoutBoundaryFrame(rings);
   }, [geometry]);
 
   if (!layout) return null;
 
   return (
-    <div className="legal-map">
+    <div className="legal-map" style={{ '--legal-aspect': String(layout.width / layout.height) } as CSSProperties}>
       {layout.tiles.map((tile) => (
         <img
           key={tile.url}
@@ -27,14 +25,14 @@ export default function BoundaryPrintMap({
           alt=""
           className="legal-map-tile"
           style={{
-            left: `${(tile.left / MAP_SIZE) * 100}%`,
-            top: `${(tile.top / MAP_SIZE) * 100}%`,
-            width: `${(tile.size / MAP_SIZE) * 100}%`,
-            height: `${(tile.size / MAP_SIZE) * 100}%`,
+            left: `${(tile.left / layout.width) * 100}%`,
+            top: `${(tile.top / layout.height) * 100}%`,
+            width: `${(tile.size / layout.width) * 100}%`,
+            height: `${(tile.size / layout.height) * 100}%`,
           }}
         />
       ))}
-      <svg className="legal-map-svg" viewBox={`0 0 ${MAP_SIZE} ${MAP_SIZE}`} preserveAspectRatio="none" aria-hidden>
+      <svg className="legal-map-svg" viewBox={`0 0 ${layout.width} ${layout.height}`} preserveAspectRatio="xMidYMid meet" aria-hidden>
         <path d={layout.path} fill="rgba(74,122,91,0.28)" stroke="#1a1815" strokeWidth="3" fillRule="evenodd" />
       </svg>
     </div>

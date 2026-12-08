@@ -9,7 +9,6 @@ export type LegalReportField = {
   acres: number | null;
   latitude: number | null;
   longitude: number | null;
-  allocationInPerYear: number | null;
   geometry: { type: string; coordinates: unknown } | null;
 };
 
@@ -17,7 +16,6 @@ type RawField = {
   id: number | string;
   name: string | null;
   acres: number | string | null;
-  allocation_in_per_year: number | string | null;
   geometry: { type?: string; coordinates?: unknown } | string | null;
   latitude: number | string | null;
   longitude: number | string | null;
@@ -86,17 +84,12 @@ function mapRow(row: RawField): LegalReportField {
     acres: num(row.acres) == null ? null : Math.round(Number(row.acres) * 100) / 100,
     latitude: num(row.latitude),
     longitude: num(row.longitude),
-    allocationInPerYear: num(row.allocation_in_per_year),
     geometry: geometryOf(row.geometry),
   };
 }
 
 async function selectFields(whereSql: string, values: unknown[], includeRetired: boolean): Promise<LegalReportField[]> {
-  const [hasView, hasAllocation] = await Promise.all([
-    relationExists('field_legal_locations'),
-    allocationColumnReady(),
-  ]);
-  const allocationSql = hasAllocation ? 'f.allocation_in_per_year' : 'NULL::numeric';
+  const hasView = await relationExists('field_legal_locations');
   const legalJoin = hasView
     ? 'LEFT JOIN public.field_legal_locations loc ON loc.field_id = f.id'
     : '';
@@ -106,7 +99,6 @@ async function selectFields(whereSql: string, values: unknown[], includeRetired:
     `SELECT f.id,
             f.name,
             COALESCE(fb.acres, f.acres) AS acres,
-            ${allocationSql} AS allocation_in_per_year,
             fb.geometry,
             cent.latitude,
             cent.longitude,

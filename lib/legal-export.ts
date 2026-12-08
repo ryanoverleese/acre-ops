@@ -9,7 +9,6 @@ export type LegalExportField = {
   acres: number | null;
   latitude: number | null;
   longitude: number | null;
-  allocationInPerYear: number | null;
   geometry: LegalGeometry | null;
 };
 
@@ -59,7 +58,6 @@ function properties(field: LegalExportField): Record<string, string | number | n
     acres: field.acres,
     latitude: field.latitude,
     longitude: field.longitude,
-    allocation_in_per_year: field.allocationInPerYear,
   };
 }
 
@@ -87,7 +85,6 @@ export function legalKml(operationName: string, fields: LegalExportField[]): str
       field.legal,
       field.acres == null ? null : `${field.acres} ac`,
       field.latitude == null || field.longitude == null ? null : `${field.latitude.toFixed(5)}, ${field.longitude.toFixed(5)}`,
-      field.allocationInPerYear == null ? null : `${field.allocationInPerYear} in/yr`,
     ].filter((line): line is string => !!line);
     return [`<Placemark><name>${xml(field.name)}</name><description>${xml(lines.join('\n'))}</description>${geometry}</Placemark>`];
   });
