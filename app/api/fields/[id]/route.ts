@@ -1,5 +1,7 @@
 import { withApiAuth } from '@/lib/supabase/api';
 import { dataRequest } from '@/lib/supabase/api';
+import { parseAllocationInches } from '@/lib/allocation';
+import { allocationColumnReady } from '@/lib/legal-locations';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { addSpaceVariants, bustTableCache } from '@/lib/supabase/adapter';
@@ -61,6 +63,18 @@ export const PATCH = withApiAuth(async function PATCH(request: NextRequest, { pa
     if (body.plss_range !== undefined) updateData.plss_range = body.plss_range;
     if (body.plss_section !== undefined) updateData.plss_section = body.plss_section;
     if (body.plss_description !== undefined) updateData.plss_description = body.plss_description;
+    if (body.allocation_in_per_year !== undefined) {
+      let allocation: number | null;
+      try {
+        allocation = parseAllocationInches(body.allocation_in_per_year);
+      } catch {
+        return NextResponse.json({ error: 'Allocation must be a number of inches' }, { status: 400 });
+      }
+      if (await allocationColumnReady()) updateData.allocation_in_per_year = allocation;
+      else if (allocation != null) {
+        return NextResponse.json({ error: 'Allocation is not stored yet' }, { status: 400 });
+      }
+    }
 
     // Auto-fetch soil type and elevation when lat/lng are provided and not explicitly set
     if (body.lat !== undefined && body.lng !== undefined) {

@@ -20,7 +20,9 @@ import { fieldBilling } from '@/lib/data-mappings';
 import { compareProbePinOrder } from '@/lib/probe-pin-label';
 import { formatRemovalWhen } from '@/lib/removal-time';
 import FieldMergeLine from '@/components/fields/FieldMergeLine';
+import FieldLegalRow from '@/components/fields/FieldLegalRow';
 import FieldRetireDialog from '@/components/fields/FieldRetireDialog';
+import { formatAllocation } from '@/lib/allocation';
 import type { FieldNameLink } from '@/lib/field-retirement';
 
 const FieldsMap = dynamic(() => import('@/components/FieldsMap'), {
@@ -1109,6 +1111,7 @@ export default function FieldsClient({
       plssRange: field.plssRange,
       plssSection: field.plssSection,
       plssDescription: field.plssDescription,
+      allocationInPerYear: field.allocationInPerYear ?? null,
     });
     setIsEditing(false);
     setShowProbeAssign(false);
@@ -1181,8 +1184,14 @@ export default function FieldsClient({
           plss_range: editForm.plssRange ?? null,
           plss_section: editForm.plssSection ?? null,
           plss_description: editForm.plssDescription || '',
+          allocation_in_per_year: editForm.allocationInPerYear ?? null,
         }),
       });
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        alert(body?.error || 'Failed to save changes');
+        return;
+      }
       if (response.ok) {
         const billing = fieldBilling(await response.json());
         const billingState = { billingEntityId: billing.singleId, billingEntityName: billing.label,
@@ -1214,6 +1223,7 @@ export default function FieldsClient({
           plssRange: editForm.plssRange ?? selectedField.plssRange,
           plssSection: editForm.plssSection ?? selectedField.plssSection,
           plssDescription: editForm.plssDescription ?? selectedField.plssDescription,
+          allocationInPerYear: editForm.allocationInPerYear ?? null,
         };
 
         // Update fields array
@@ -1225,8 +1235,6 @@ export default function FieldsClient({
         // Update selected field and close edit mode
         setSelectedField(updatedField);
         setIsEditing(false);
-      } else {
-        alert('Failed to save changes');
       }
     } catch (error) {
       console.error('Save error:', error);
@@ -1267,6 +1275,7 @@ export default function FieldsClient({
         plssRange: selectedField.plssRange,
         plssSection: selectedField.plssSection,
         plssDescription: selectedField.plssDescription,
+        allocationInPerYear: selectedField.allocationInPerYear ?? null,
       });
     }
     setIsEditing(false);
@@ -2999,8 +3008,25 @@ export default function FieldsClient({
                     </div>
 
                     {/* Location Data Fields */}
-                    <div className="fields-section-divider-lg">
+                      <div className="fields-section-divider-lg">
                       <h4 className="fields-edit-section-title">Location Data</h4>
+                      <div className="form-group">
+                        <label>Allocation (in/yr)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          inputMode="decimal"
+                          value={editForm.allocationInPerYear ?? ''}
+                          onChange={(e) => {
+                            const text = e.target.value;
+                            setEditForm({
+                              ...editForm,
+                              allocationInPerYear: text === '' ? null : Number(text),
+                            });
+                          }}
+                        />
+                      </div>
                       <div className="form-row">
                         <div className="form-group">
                           <label>Township</label>
@@ -3095,6 +3121,11 @@ export default function FieldsClient({
                           {selectedField.acres}
                           {selectedField.pivotAcres ? ` · pivot ${selectedField.pivotAcres}` : ''}
                         </span>
+                      </div>
+                      <FieldLegalRow fieldId={selectedField.id} />
+                      <div className="detail-row">
+                        <span className="detail-label">Allocation</span>
+                        <span className="detail-value">{formatAllocation(selectedField.allocationInPerYear)}</span>
                       </div>
                       <div className="detail-row">
                         <span className="detail-label">Crop</span>

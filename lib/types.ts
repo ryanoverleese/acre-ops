@@ -68,6 +68,8 @@ export interface Field {
   plss_range?: number;
   plss_section?: number;
   plss_description?: string;
+  /** User-entered inches allowed per year. Null or absent means not set. */
+  allocation_in_per_year?: number | null;
   /** Set when the field has been retired. Null while it is active. */
   retired_at?: string | null;
   retired_reason?: string | null;

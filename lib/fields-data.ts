@@ -100,6 +100,7 @@ export interface ProcessedField {
   plssRange: number | null;
   plssSection: number | null;
   plssDescription: string;
+  allocationInPerYear?: number | null;
   // NRCS
   nrcsField?: boolean;
   // Install planning fields
@@ -337,6 +338,7 @@ export async function getFieldsData(season?: number): Promise<FieldsDataResult> 
           plssRange: field.plss_range ?? null,
           plssSection: field.plss_section ?? null,
           plssDescription: field.plss_description || '',
+          allocationInPerYear: field.allocation_in_per_year == null ? null : Number(field.allocation_in_per_year),
           // No season = no approval status
           approvalStatus: undefined,
           // Removal
@@ -415,6 +417,7 @@ export async function getFieldsData(season?: number): Promise<FieldsDataResult> 
             plssRange: field.plss_range ?? null,
             plssSection: field.plss_section ?? null,
             plssDescription: field.plss_description || '',
+            allocationInPerYear: field.allocation_in_per_year == null ? null : Number(field.allocation_in_per_year),
             // Install planning fields
             routeOrder: fs.route_order,
             plannedInstaller: fs.planned_installer?.value,
