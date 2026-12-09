@@ -7,6 +7,7 @@ import dynamic from 'next/dynamic';
 const InstallerMapView = dynamic(() => import('./InstallerMapView'), { ssr: false });
 const InstallGpsMap = dynamic(() => import('./InstallGpsMap'), { ssr: false });
 const FieldMiniMap = dynamic(() => import('./FieldMiniMap'), { ssr: false });
+const RackScanScreen = dynamic(() => import('./RackScanScreen'), { ssr: false });
 import RepairsScreen from './RepairsScreen';
 import NotesThread from '@/components/NotesThread';
 import { useFieldBoundaries } from '@/components/useFieldBoundaries';
@@ -28,6 +29,7 @@ import {
   matchesPlannedRemover,
 } from './todayPullCounts';
 import { ANTENNA_OPTIONS, calcFlags } from '@/lib/antenna';
+import { fetchProbeIndex, readProbeIndexCache } from './probeIndex';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -61,7 +63,7 @@ export interface InstallerAssignment {
   installGroup: number | null;
 }
 
-type Screen = 'login' | 'route' | 'field' | 'install' | 'success' | 'map' | 'loadout' | 'me' | 'history' | 'mileage' | 'settings' | 'summary' | 'repairs' | 'locations' | 'probes' | 'removals';
+type Screen = 'login' | 'route' | 'field' | 'install' | 'success' | 'map' | 'loadout' | 'me' | 'history' | 'mileage' | 'settings' | 'summary' | 'repairs' | 'locations' | 'probes' | 'removals' | 'rack-scan';
 
 type MapProvider = 'google' | 'apple';
 const MAP_PROVIDER_KEY = 'af-map-provider';
@@ -205,6 +207,10 @@ function loadSession(): Session | null {
 function saveSession(s: Session) { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); }
 function clearSession() { localStorage.removeItem(SESSION_KEY); void fetch('/api/installer-auth', { method: 'DELETE' }); }
 
+function openRackScan(installer: string) {
+  return installer.toLowerCase().includes('ryan') && window.location.hash === '#rack-scan';
+}
+
 // Topo SVG decoration used in green headers
 function TopoDeco() {
   return (
@@ -252,10 +258,20 @@ export default function InstallerApp({ installerNames }: { installerNames: strin
       setSession(s);
       fetchAssignments(s);
       // Remove mode: land on Removals (Route tab is hidden).
-      setScreen(mode === 'remove' ? 'removals' : 'route');
+      setScreen(openRackScan(s.installer) ? 'rack-scan' : mode === 'remove' ? 'removals' : 'route');
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (screen === 'login') return;
+    const base = `${window.location.pathname}${window.location.search}`;
+    if (screen === 'rack-scan') {
+      if (window.location.hash !== '#rack-scan') window.history.replaceState(null, '', `${base}#rack-scan`);
+      return;
+    }
+    if (window.location.hash === '#rack-scan') window.history.replaceState(null, '', base);
+  }, [screen]);
 
   const handleHiddenTabsChange = (tabs: Set<HideableTab>) => {
     setHiddenTabs(tabs);
@@ -285,7 +301,7 @@ export default function InstallerApp({ installerNames }: { installerNames: strin
   const handleLogin = (s: Session) => {
     const expiring = {...s, expiresAt: Date.now() + 12 * 60 * 60 * 1000};
     setSession(expiring); saveSession(expiring); fetchAssignments(expiring);
-    setScreen(getWorkflowMode() === 'remove' ? 'removals' : 'route');
+    setScreen(openRackScan(s.installer) ? 'rack-scan' : getWorkflowMode() === 'remove' ? 'removals' : 'route');
   };
   const handleLogout = () => { clearSession(); setSession(null); setAssignments([]); setScreen('login'); };
   const handleSelectAssignment = (a: InstallerAssignment) => { setSelected(a); setScreen('field'); };
@@ -351,6 +367,7 @@ export default function InstallerApp({ installerNames }: { installerNames: strin
             onOpenSummary={() => setScreen('summary')}
             onOpenProbes={() => setScreen('probes')}
             onOpenLocations={() => setScreen('locations')}
+            onOpenRackScan={() => setScreen('rack-scan')}
           />
         )}
         {screen === 'history' && session && (
@@ -395,6 +412,9 @@ export default function InstallerApp({ installerNames }: { installerNames: strin
         )}
         {screen === 'probes' && session && (
           <ProbesScreen onBack={() => setScreen('me')} />
+        )}
+        {screen === 'rack-scan' && session && (
+          <RackScanScreen onBack={() => setScreen('me')} />
         )}
         {screen === 'field' && selected && (
           <FieldScreen
@@ -765,8 +785,6 @@ interface ProbeSearchResult {
   currentField: string;
 }
 
-const PROBE_INDEX_KEY = 'af-probe-index-supabase-v1';
-
 function rankProbeMatch(serial: string, digits: string): number {
   if (serial === digits) return 0;
   if (serial.startsWith(digits)) return 1;
@@ -779,26 +797,15 @@ function ProbesScreen({ onBack }: { onBack: () => void }) {
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   // Whole probe list kept on the phone so typing filters instantly.
-  const [index, setIndex] = useState<ProbeSearchResult[] | null>(() => {
-    if (typeof window === 'undefined') return null;
-    try {
-      const raw = window.localStorage.getItem(PROBE_INDEX_KEY);
-      const parsed = raw ? JSON.parse(raw) : null;
-      return Array.isArray(parsed?.results) && parsed.results.length ? parsed.results : null;
-    } catch { return null; }
-  });
+  const [index, setIndex] = useState<ProbeSearchResult[] | null>(() => readProbeIndexCache()?.results ?? null);
 
   // Refresh the saved list in the background every time the screen opens.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch('/api/installer/probe-index', { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (cancelled || !Array.isArray(data.results) || data.results.length === 0) return;
-        setIndex(data.results);
-        try { window.localStorage.setItem(PROBE_INDEX_KEY, JSON.stringify({ results: data.results, builtAt: data.builtAt })); } catch { /* storage full */ }
+        const data = await fetchProbeIndex();
+        if (!cancelled && data) setIndex(data.results);
       } catch { /* offline: keep the saved list */ }
     })();
     return () => { cancelled = true; };
@@ -3747,7 +3754,7 @@ function FlagIcon({ size = 20 }: { size?: number }) {
 // ─── Me Screen ────────────────────────────────────────────────────────────────
 
 function MeScreen({
-  session, assignments, onLogout, onOpenHistory, onOpenMileage, onOpenSettings, onOpenSummary, onOpenProbes, onOpenLocations,
+  session, assignments, onLogout, onOpenHistory, onOpenMileage, onOpenSettings, onOpenSummary, onOpenProbes, onOpenLocations, onOpenRackScan,
 }: {
   session: Session;
   assignments: InstallerAssignment[];
@@ -3758,6 +3765,7 @@ function MeScreen({
   onOpenSummary: () => void;
   onOpenProbes: () => void;
   onOpenLocations: () => void;
+  onOpenRackScan: () => void;
 }) {
   const initials = session.installer.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
   const installedToday = assignments.filter(a => a.status.toLowerCase() === 'installed').length;
@@ -3932,6 +3940,17 @@ function MeScreen({
                 label="Install progress"
                 sub="All installers · today's counts"
                 onClick={onOpenSummary}
+                showChevron
+              />
+              <MenuRow
+                icon={
+                  <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                    <path d="M4 7V5a2 2 0 012-2h2" /><path d="M16 3h2a2 2 0 012 2v2" /><path d="M20 17v2a2 2 0 01-2 2h-2" /><path d="M8 21H6a2 2 0 01-2-2v-2" />
+                    <rect x="7" y="7" width="10" height="10" rx="1" />
+                  </svg>
+                }
+                label="Rack scan"
+                onClick={onOpenRackScan}
                 showChevron
                 last
               />
