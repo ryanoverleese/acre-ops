@@ -6,9 +6,11 @@ import type { ProbeSearchResult } from '../probe-search/route';
 
 export const dynamic = 'force-dynamic';
 
-// Full probe list (serial + rack + this-season field) for the installer Probe
-// lookup screen. The phone downloads this once, keeps it in localStorage, and
-// filters locally so each search is instant instead of a round trip.
+// Full probe list (serial + rack + status + this-season field) for the installer
+// Probe lookup and rack scan. The phone downloads this once, keeps it in
+// localStorage, and filters locally so each search is instant.
+// Rack location is probe_rack (rack text + slot) — the board the racks page
+// moves. probes.rack_id is the old dropdown and is not the location.
 export const GET = withApiAuth(async function GET() {
   try {
     const [probes, rackSlots, probeAssignments, fieldSeasons, fields] = await Promise.all([
@@ -56,10 +58,16 @@ export const GET = withApiAuth(async function GET() {
           rack: rackLoc?.rack || '—',
           rackSlot: rackLoc?.slot != null ? String(rackLoc.slot) : '—',
           currentField: probeFieldMap.get(probe.id) || '—',
+          statusId: probe.status?.id != null && Number.isFinite(Number(probe.status.id)) ? Number(probe.status.id) : null,
+          status: probe.status?.value || '',
         };
       });
 
-    return NextResponse.json({ results, builtAt: Date.now() });
+    const racks = Array.from(new Set(
+      rackSlots.map(slot => (slot.rack || '').trim()).filter(Boolean),
+    ));
+
+    return NextResponse.json({ results, racks, builtAt: Date.now() });
   } catch (error) {
     console.error('installer probe-index error:', error);
     return NextResponse.json({ results: [] }, { status: 500 });

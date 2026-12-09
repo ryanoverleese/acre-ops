@@ -14,6 +14,8 @@ export interface ProbeSearchResult {
   rack: string;
   rackSlot: string;
   currentField: string;
+  statusId: number | null;
+  status: string;
 }
 
 export const GET = withApiAuth(async function GET(request: NextRequest) {
@@ -81,6 +83,8 @@ export const GET = withApiAuth(async function GET(request: NextRequest) {
         rack: rackLoc?.rack || '—',
         rackSlot: rackLoc?.slot != null ? String(rackLoc.slot) : '—',
         currentField: probeFieldMap.get(probe.id) || '—',
+        statusId: probe.status?.id != null && Number.isFinite(Number(probe.status.id)) ? Number(probe.status.id) : null,
+        status: probe.status?.value || '',
       };
     });
 
