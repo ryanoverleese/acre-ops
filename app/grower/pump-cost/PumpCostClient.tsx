@@ -11,6 +11,7 @@ import {
   type PumpCostResult,
 } from '@/lib/pump-cost';
 import { energyRate, POWER_UTILITIES, type PowerSchedule } from '@/lib/power-rates';
+import PumpWellSource from './PumpWellSource';
 
 const ACCENTS = ['indigo', 'sky', 'amber', 'coral'] as const;
 
@@ -116,6 +117,7 @@ function Field({
   decimals,
   wide,
   placeholder,
+  note,
 }: {
   label: string;
   unit: string;
@@ -127,13 +129,17 @@ function Field({
   decimals?: number;
   wide?: boolean;
   placeholder?: string;
+  note?: string | null;
 }) {
   const number = optional && value.trim() === '' ? 0 : numeric(value);
   const invalid = !Number.isFinite(number) || (positive && number <= 0);
   const id = `pump-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   return (
     <label className={wide ? 'pump-field pump-span' : 'pump-field'} htmlFor={id}>
-      <span className="pump-label">{label}</span>
+      <span className="pump-label-row">
+        <span className="pump-label">{label}</span>
+        {note ? <span className="pump-static">{note}</span> : null}
+      </span>
       <span className="pump-control">
         <input
           id={id}
@@ -160,6 +166,8 @@ function Field({
 
 export default function PumpCostClient() {
   const [form, setForm] = useState<FormState>(initialForm);
+  const [staticNote, setStaticNote] = useState<string | null>(null);
+  const [wellReset, setWellReset] = useState(0);
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
@@ -256,7 +264,7 @@ export default function PumpCostClient() {
       <header className="grower-top grower-top-home">
         <h1 className="grower-title">Pump cost</h1>
         <div className="pump-actions">
-          <button type="button" className="grower-signout" onClick={() => setForm(initialForm)}>Reset</button>
+          <button type="button" className="grower-signout" onClick={() => { setForm(initialForm); setStaticNote(null); setWellReset((n) => n + 1); }}>Reset</button>
           <button type="button" className="grower-signout" onClick={signOut}>Sign out</button>
         </div>
       </header>
@@ -300,9 +308,17 @@ export default function PumpCostClient() {
         <div className="pump-inputs">
           <section className="pump-card" aria-label="Well">
             <h2>Well</h2>
+            <PumpWellSource
+              resetKey={wellReset}
+              onApply={(next) => {
+                if (next.flow != null) set('gpm', next.flow);
+                set('lift', next.lift ?? '');
+                setStaticNote(next.staticNote);
+              }}
+            />
             <div className="pump-fields">
               <Field label="Flow" unit="GPM" positive value={form.gpm} onChange={(value) => set('gpm', value)} />
-              <Field label="Lift" unit="ft" value={form.lift} onChange={(value) => set('lift', value)} />
+              <Field label="Lift" unit="ft" note={staticNote} value={form.lift} onChange={(value) => set('lift', value)} />
               <Field label="Pressure" unit="psi" value={form.psi} onChange={(value) => set('psi', value)} />
               <Field label="Friction" unit="ft" optional value={form.friction} onChange={(value) => set('friction', value)} />
             </div>

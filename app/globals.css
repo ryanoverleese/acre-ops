@@ -13689,6 +13689,62 @@ a.grower-activity-jump {
   margin: 0;
   accent-color: var(--pump-indigo);
 }
+.pump-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pump-static {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pump-slate);
+}
+.pump-well-source { margin-bottom: 12px; }
+.pump-well-source .pump-field { margin-bottom: 8px; }
+.pump-unavailable {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pump-crimson);
+}
+.pump-well-chosen,
+.pump-wells button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--pump-stone);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--pump-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.pump-well-chosen,
+.pump-wells button.is-selected {
+  border-color: var(--pump-indigo);
+  background: #E7EAFB;
+}
+.pump-well-change { margin-left: auto; color: var(--pump-indigo); font-weight: 600; }
+.pump-wells { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.pump-more {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--pump-indigo);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
 .pump-switch {
   display: flex;
   align-items: center;
