@@ -10,6 +10,7 @@ type FieldChoice = {
   name: string;
   operationId: number;
   operationName: string | null;
+  acres: number | null;
 };
 
 type Well = {
@@ -57,9 +58,11 @@ function levels(well: Well): string | null {
 export default function PumpWellSource({
   resetKey,
   onApply,
+  onField,
 }: {
   resetKey: number;
   onApply: (next: { flow: string | null; lift: string | null; staticNote: string | null }) => void;
+  onField: (field: { id: number; acres: number | null } | null) => void;
 }) {
   const [fields, setFields] = useState<FieldChoice[]>([]);
   const [fieldId, setFieldId] = useState('');
@@ -69,7 +72,9 @@ export default function PumpWellSource({
   const [changing, setChanging] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const onApplyRef = useRef(onApply);
+  const onFieldRef = useRef(onField);
   onApplyRef.current = onApply;
+  onFieldRef.current = onField;
 
   useEffect(() => {
     setFieldId('');
@@ -78,6 +83,7 @@ export default function PumpWellSource({
     setExpanded(false);
     setChanging(false);
     setUnavailable(false);
+    onFieldRef.current(null);
   }, [resetKey]);
 
   useEffect(() => {
@@ -168,7 +174,12 @@ export default function PumpWellSource({
             <select
               id="pump-field"
               value={fieldId}
-              onChange={(event) => setFieldId(event.target.value)}
+              onChange={(event) => {
+                const id = event.target.value;
+                setFieldId(id);
+                const field = fields.find((item) => String(item.id) === id);
+                onFieldRef.current(field ? { id: field.id, acres: field.acres } : null);
+              }}
             >
               <option value="" />
               {fields.map((field) => (

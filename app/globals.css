@@ -13939,9 +13939,23 @@ a.grower-activity-jump {
 .pump-compare-label.is-emphasis { font-weight: 600; color: #1F1E1C; }
 .pump-yield {
   margin: 0;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.4;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #1F1E1C;
+}
+.pump-acres-note {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  font-size: 15px;
+  color: var(--pump-ink);
+}
+.pump-acres-note span:first-child {
+  font-size: 13px;
+  font-weight: 500;
   color: var(--pump-slate);
 }
 .pump-more-fields { margin-top: 12px; }

@@ -42,7 +42,7 @@ const {
 
 const well = {
   gpm: 800, lift: 125, psi: 35, source: 'diesel', price: 3.50,
-  performance: 100, acres: 130, inches: 12,
+  performance: 100, acres: 130, inches: pump.SEASON_INCHES,
 };
 
 const sppd = rates.POWER_UTILITIES.find((utility) => utility.id === 'sppd');
@@ -53,8 +53,9 @@ test('Nebraska-standard diesel pivot, using unrounded rates for season totals', 
   assert.equal(cost.hoursPerInch.toFixed(2), '73.54');
   assert.equal(cost.perHour.toFixed(2), '11.64');
   assert.equal(cost.perAcreInch.toFixed(2), '6.59');
-  assert.equal(cost.perAcre.toFixed(2), '79.05');
-  assert.equal(Math.round(cost.perCircle), 10276);
+  assert.equal(cost.perAcre.toFixed(2), '65.87');
+  assert.equal(Math.round(cost.perCircle), 8563);
+  assert.equal(pump.SEASON_INCHES, 10);
 });
 
 test('each fuel supplies the same water horsepower at 80% performance', () => {
@@ -70,12 +71,14 @@ test('each fuel supplies the same water horsepower at 80% performance', () => {
 test('seasonal charge is electric only and spreads over all acre-inches and hours', () => {
   const input = { ...well, source: 'electric', price: 0.10, chargePerHp: 20, motorHp: 78 };
   const cost = calculatePumpCost(input);
-  const longer = calculatePumpCost({ ...input, inches: 24 });
+  const longer = calculatePumpCost({ ...input, inches: input.inches * 2 });
   assert.equal(cost.fixedCost, 1560);
   assert.equal(cost.perCircle, cost.energyCost + 1560);
   assert.equal(longer.energyCost, 2 * cost.energyCost);
-  assert.ok(Math.abs(longer.perAcreInch - (cost.perAcreInch - 0.5)) < 1e-10);
-  assert.ok(Math.abs(cost.perHour - cost.perCircle / 882.505) < 1e-10);
+  const spread = cost.fixedCost / 2 / (input.acres * input.inches);
+  assert.ok(Math.abs(longer.perAcreInch - (cost.perAcreInch - spread)) < 1e-10);
+  assert.equal(cost.seasonHours.toFixed(2), '735.42');
+  assert.ok(Math.abs(cost.perHour - cost.perCircle / cost.seasonHours) < 1e-10);
   assert.equal(calculatePumpCost({ ...input, source: 'diesel' }).fixedCost, 0);
 });
 
@@ -254,13 +257,22 @@ test('corn bushels cover the season gap from Anytime at a typed price', () => {
   }
 });
 
-test('3-day corn bushels use the unrounded gap, not the displayed whole dollars', () => {
-  const cover = pump.cornBreakEven(5462.72, 4104.94, 4, 130);
-  assert.ok(Math.abs(cover.difference - 1357.78) < 0.02);
-  assert.equal(Math.round(cover.difference), 1358);
-  assert.equal(cover.bushels, 339);
-  assert.equal(Math.round(1358 / 4), 340);
-  assert.equal(cover.bushelsPerAcre.toFixed(1), '2.6');
+test('3-day corn bushels at 10 season inches use the unrounded gap', () => {
+  const input = { ...well, motorHp: 75 };
+  const costs = Object.fromEntries(sppd.schedules.map((schedule) => [
+    schedule.code,
+    calculateScheduledPumpCost(input, rates.energyRate(sppd, schedule)),
+  ]));
+  const cover = pump.cornBreakEven(costs['IRR-3'].perCircle, costs['IRR-A'].perCircle, 4, well.acres);
+  const shown = Math.round(cover.difference);
+  assert.equal(cover.bushels, 316);
+  assert.equal(Math.round(shown / 4), 317);
+  assert.equal(cover.bushelsPerAcre.toFixed(1), '2.4');
+  const line = pump.yieldOverBase(sppd.schedules.filter((schedule) => schedule.code !== 'IRR-A').map((schedule) => ({
+    label: schedule.name.replace(/ Plus Sunday$/, ''),
+    bushelsPerAcre: pump.cornBreakEven(costs[schedule.code].perCircle, costs['IRR-A'].perCircle, 4, well.acres).bushelsPerAcre,
+  })));
+  assert.equal(line, 'Switch to Four Day: 1.5 bu/ac · Three Day: 2.4 · Two Day: 3.5 · Full power: 6.9');
 });
 
 test('yield line names the switch in bushels per acre', () => {
@@ -295,6 +307,10 @@ test('the grower page keeps the hundredth-inch round input and uses switches', (
   assert.match(page, /label="Bu\/ac to cover switch"/);
   assert.equal(page.includes('Corn per acre'), false);
   assert.equal(page.includes('over Anytime'), false);
+  assert.equal(page.includes('Season water'), false);
+  assert.match(page, /SEASON_INCHES/);
+  assert.match(page, /delete saved\.inches/);
+  assert.match(page, /district: true/);
   assert.match(page, /label="More"/);
   assert.match(page, /useState\(false\)/);
   const corn = page.indexOf('label="Corn price"');

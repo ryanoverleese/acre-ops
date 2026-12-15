@@ -7,6 +7,7 @@ import {
   calculateScheduledPumpCost,
   cornBreakEven,
   energySources,
+  SEASON_INCHES,
   yieldOverBase,
   type EnergySourceId,
   type PumpCostResult,
@@ -31,7 +32,6 @@ type FormState = {
   source: EnergySourceId;
   performance: string;
   acres: string;
-  inches: string;
   roundInches: string;
   corn: string;
   prices: Record<EnergySourceId, string>;
@@ -53,7 +53,6 @@ const initialForm: FormState = {
   source: 'diesel',
   performance: '100',
   acres: '130',
-  inches: '12',
   roundInches: '0.70',
   corn: '4.00',
   prices: {
@@ -63,13 +62,17 @@ const initialForm: FormState = {
     propane: '1.80',
     gasoline: '3.25',
   },
-  district: false,
+  district: true,
   utilityId: POWER_UTILITIES[0]?.id ?? '',
   scheduleId: POWER_UTILITIES[0]?.schedules[0]?.id ?? '',
   seasonCharge: false,
   chargePerHp: '20',
   motorHp: '75',
 };
+
+function acresText(acres: number): string {
+  return String(Math.round(acres * 100) / 100);
+}
 
 function numeric(value: string): number {
   return /^(?:\d+\.?\d*|\.\d+)$/.test(value.trim()) ? Number(value) : Number.NaN;
@@ -167,6 +170,7 @@ function Field({
 export default function PumpCostClient() {
   const [form, setForm] = useState<FormState>(initialForm);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [acresFromField, setAcresFromField] = useState(false);
   const [inputsReady, setInputsReady] = useState(false);
   const [staticNote, setStaticNote] = useState<string | null>(null);
   const [wellReset, setWellReset] = useState(0);
@@ -178,10 +182,12 @@ export default function PumpCostClient() {
         moreOpen?: boolean;
       };
       if (parsed?.form && typeof parsed.form === 'object') {
+        const saved = { ...parsed.form } as Partial<FormState> & { inches?: unknown };
+        delete saved.inches;
         setForm((prev) => ({
           ...prev,
-          ...parsed.form,
-          prices: { ...prev.prices, ...parsed.form?.prices },
+          ...saved,
+          prices: { ...prev.prices, ...saved.prices },
         }));
       }
       if (parsed?.moreOpen === true) setMoreOpen(true);
@@ -212,7 +218,7 @@ export default function PumpCostClient() {
       friction: numeric(form.friction || '0'),
       performance: numeric(form.performance),
       acres: numeric(form.acres),
-      inches: numeric(form.inches),
+      inches: SEASON_INCHES,
     };
     const acres = shared.acres;
     const roundInches = numeric(form.roundInches);
@@ -306,6 +312,7 @@ export default function PumpCostClient() {
           <button type="button" className="grower-signout" onClick={() => {
             setForm(initialForm);
             setMoreOpen(false);
+            setAcresFromField(false);
             setStaticNote(null);
             setWellReset((n) => n + 1);
             localStorage.removeItem(INPUTS_KEY);
@@ -386,6 +393,14 @@ export default function PumpCostClient() {
           <section className="pump-card" aria-label="Pump">
             <PumpWellSource
               resetKey={wellReset}
+              onField={(field) => {
+                if (field?.acres != null) {
+                  set('acres', acresText(field.acres));
+                  setAcresFromField(true);
+                } else {
+                  setAcresFromField(false);
+                }
+              }}
               onApply={(next) => {
                 if (next.flow != null) set('gpm', next.flow);
                 set('lift', next.lift ?? '');
@@ -393,10 +408,15 @@ export default function PumpCostClient() {
               }}
             />
             <div className="pump-fields">
-              <Field label="Flow" unit="GPM" positive value={form.gpm} onChange={(value) => set('gpm', value)} />
-              <Field label="Lift" unit="ft" note={staticNote} value={form.lift} onChange={(value) => set('lift', value)} />
-              <Field label="Acres" unit="ac" positive value={form.acres} onChange={(value) => set('acres', value)} />
-              <Field label="Season water" unit="in" positive value={form.inches} onChange={(value) => set('inches', value)} />
+              {!acresFromField && (
+                <Field label="Acres" unit="ac" positive value={form.acres} onChange={(value) => set('acres', value)} />
+              )}
+              {acresFromField && !moreOpen && (
+                <div className="pump-acres-note pump-span">
+                  <span>Acres</span>
+                  <span>{form.acres} ac</span>
+                </div>
+              )}
               <Field
                 label="Corn price"
                 unit="$/bu"
@@ -409,16 +429,14 @@ export default function PumpCostClient() {
                 onChange={(value) => set('corn', value)}
               />
             </div>
-            {utility && (
-              <Switch
-                label="SPPD rates"
-                checked={form.district}
-                onChange={(next) => set('district', next)}
-              />
-            )}
             <Switch label="More" checked={moreOpen} onChange={setMoreOpen} />
             {moreOpen && (
               <div className="pump-fields pump-more-fields">
+                {acresFromField && (
+                  <Field label="Acres" unit="ac" positive wide value={form.acres} onChange={(value) => set('acres', value)} />
+                )}
+                <Field label="Flow" unit="GPM" positive value={form.gpm} onChange={(value) => set('gpm', value)} />
+                <Field label="Lift" unit="ft" note={staticNote} value={form.lift} onChange={(value) => set('lift', value)} />
                 <Field label="Pressure" unit="psi" value={form.psi} onChange={(value) => set('psi', value)} />
                 <Field label="Friction" unit="ft" optional value={form.friction} onChange={(value) => set('friction', value)} />
                 <Field
@@ -469,13 +487,22 @@ export default function PumpCostClient() {
                   value={form.roundInches}
                   onChange={(value) => set('roundInches', value)}
                 />
-                {form.source === 'electric' && !districtOn && (
-                  <Switch
-                    label="Season charge"
-                    checked={form.seasonCharge}
-                    onChange={(next) => set('seasonCharge', next)}
-                  />
-                )}
+                <div className="pump-span">
+                  {utility && (
+                    <Switch
+                      label="SPPD rates"
+                      checked={form.district}
+                      onChange={(next) => set('district', next)}
+                    />
+                  )}
+                  {form.source === 'electric' && !districtOn && (
+                    <Switch
+                      label="Season charge"
+                      checked={form.seasonCharge}
+                      onChange={(next) => set('seasonCharge', next)}
+                    />
+                  )}
+                </div>
                 {showFixed && (
                   <Field label="Charge" unit="$/hp" value={form.chargePerHp} onChange={(value) => set('chargePerHp', value)} />
                 )}

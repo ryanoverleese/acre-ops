@@ -5,6 +5,9 @@
 // Gallons per acre-inch is the MeterCalc constant used with that table.
 export const GAL_PER_ACRE_INCH = 27154;
 
+/** Season depth used for every season total. Not a grower input. */
+export const SEASON_INCHES = 10;
+
 export const energySources = {
   diesel: { label: 'Diesel', unit: 'gal', whpHours: 12.5 },
   electric: { label: 'Electric', unit: 'kWh', whpHours: 0.885 },

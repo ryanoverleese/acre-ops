@@ -29,7 +29,12 @@ type FieldChoice = {
   name: string;
   operationId: number;
   operationName: string | null;
+  acres: number | null;
 };
+
+function storedAcres(value: number | null): number | null {
+  return value != null && Number.isFinite(value) && value > 0 ? value : null;
+}
 
 function json(body: unknown, status = 200) {
   return NextResponse.json(body, {
@@ -62,6 +67,7 @@ async function fieldsForSession(session: NonNullable<Awaited<ReturnType<typeof r
         name: field.name,
         operationId: part.operation?.id ?? session.operationId,
         operationName: part.operation?.name ?? null,
+        acres: storedAcres(field.acres),
       });
     }
   }
