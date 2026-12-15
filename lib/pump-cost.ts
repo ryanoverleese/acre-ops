@@ -41,6 +41,8 @@ export interface PumpCostResult {
   perHour: number;
   perAcre: number;
   perAcreInch: number;
+  /** Nebraska-standard electric input, kW. Same water horsepower for every fuel. */
+  kw: number;
 }
 
 export interface RoundCostResult {
@@ -80,6 +82,7 @@ export function calculatePumpCost({
   const energyCost = unitsPerHour * price * seasonHours;
   const fixedCost = source === 'electric' && chargePerHp > 0 ? chargePerHp * motorHp : 0;
   const perCircle = energyCost + fixedCost;
+  const kw = waterHp / (energySources.electric.whpHours * performance / 100);
 
   // All displayed rates include the same share of the seasonal charge.
   const result = {
@@ -87,6 +90,7 @@ export function calculatePumpCost({
     perHour: perCircle / seasonHours,
     perAcre: perCircle / acres,
     perAcreInch: perCircle / (acres * inches),
+    kw,
   };
   return Object.values(result).every(Number.isFinite) ? result : null;
 }
@@ -172,6 +176,7 @@ export function calculateScheduledPumpCost(
     perHour: perCircle / usage.seasonHours,
     perAcre: perCircle / input.acres,
     perAcreInch: perCircle / (input.acres * input.inches),
+    kw: usage.kw,
   };
   return Object.values(result).every(Number.isFinite) ? result : null;
 }
@@ -186,7 +191,8 @@ export interface CornBreakEven {
 
 /**
  * Season-cost gap from a base schedule, then bushels of corn to cover it.
- * The gap is rounded to cents before dividing. Bushels are whole numbers.
+ * Both season totals are rounded to whole dollars first, so the gap matches
+ * the figures in the table. Bushels use that whole-dollar gap.
  */
 export function cornBreakEven(
   seasonCost: number,
@@ -195,7 +201,7 @@ export function cornBreakEven(
   acres: number,
 ): CornBreakEven | null {
   if (![seasonCost, baseSeasonCost].every((n) => Number.isFinite(n))) return null;
-  const difference = Math.round((seasonCost - baseSeasonCost) * 100) / 100;
+  const difference = Math.round(seasonCost) - Math.round(baseSeasonCost);
   if (!(Number.isFinite(cornPrice) && cornPrice > 0) || !(Number.isFinite(acres) && acres > 0)) {
     return { difference, bushels: null, bushelsPerAcre: null };
   }

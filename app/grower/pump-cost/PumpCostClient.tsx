@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useState } from 'react';
 import {
   calculatePumpCost,
   calculateRoundCost,
@@ -13,15 +13,12 @@ import {
 import { energyRate, POWER_UTILITIES, type PowerSchedule } from '@/lib/power-rates';
 import PumpWellSource from './PumpWellSource';
 
-const ACCENTS = ['indigo', 'sky', 'amber', 'coral'] as const;
-
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const wholeDollars = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
   maximumFractionDigits: 0,
 });
-const decimal = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const wholeCount = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const oneDecimal = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -234,12 +231,12 @@ export default function PumpCostClient() {
     const price = numeric(form.corn);
     const acres = quote.acres;
     const cells = compared.map((item) => {
-      if (item.schedule.code === 'IRR-A') return { diff: 'Base', bushels: 'Base', perAcre: 'Base' };
+      if (item.schedule.code === 'IRR-A') return { diff: '—', bushels: '—', perAcre: '—' };
       const cover = item.cost != null && base != null
         ? cornBreakEven(item.cost.perCircle, base, price, acres)
         : null;
       return {
-        diff: cover ? money(cover.difference) : '—',
+        diff: cover ? whole(cover.difference) : '—',
         bushels: cover?.bushels == null ? '—' : wholeCount.format(cover.bushels),
         perAcre: cover?.bushelsPerAcre == null ? '—' : oneDecimal.format(cover.bushelsPerAcre),
       };
@@ -251,12 +248,10 @@ export default function PumpCostClient() {
     };
   }, [compared, form.corn, quote.acres]);
 
-  const signOut = async () => {
-    await fetch('/api/grower-auth', { method: 'DELETE' });
-    window.location.href = '/grower/login';
-  };
-
   const unit = energySources[form.source].unit;
+  const activeCost = districtOn
+    ? (compared.find((item) => item.schedule.id === schedule?.id)?.cost ?? compared[0]?.cost ?? null)
+    : quote.cost;
   const selectSchedule = (item: PowerSchedule) => set('scheduleId', item.id);
 
   return (
@@ -265,45 +260,76 @@ export default function PumpCostClient() {
         <h1 className="grower-title">Pump cost</h1>
         <div className="pump-actions">
           <button type="button" className="grower-signout" onClick={() => { setForm(initialForm); setStaticNote(null); setWellReset((n) => n + 1); }}>Reset</button>
-          <button type="button" className="grower-signout" onClick={signOut}>Sign out</button>
         </div>
       </header>
 
       <div className="pump-layout">
         <div className="pump-main">
-        <div className="pump-board" aria-live="polite">
-          <section className="pump-hero" aria-label="Acre-inch">
-            <h2>Acre-inch</h2>
-            <strong>{money(quote.cost?.perAcreInch)}</strong>
-          </section>
-          <section className="pump-stat pump-round" aria-label="Round">
-            <h2>Round</h2>
-            <dl>
-              <div><dt>Acre</dt><dd>{money(quote.round?.perAcre)}</dd></div>
-              <div><dt>Circle</dt><dd>{money(quote.round?.perCircle)}</dd></div>
-              <div><dt>Hours</dt><dd>{quote.round ? `${decimal.format(quote.round.hours)} hr` : '—'}</dd></div>
-            </dl>
-          </section>
-          <section className="pump-stat" aria-label="Season">
-            <h2>Season</h2>
-            <dl>
-              <div><dt>Acre</dt><dd>{money(quote.cost?.perAcre)}</dd></div>
-              <div><dt>Circle</dt><dd>{whole(quote.cost?.perCircle)}</dd></div>
-              {(showFixed || districtOn) && (
-                <>
-                  <div><dt>Energy</dt><dd>{money(quote.cost?.energyCost)}</dd></div>
-                  <div><dt>Fixed</dt><dd>{money(quote.cost?.fixedCost)}</dd></div>
-                </>
-              )}
-            </dl>
-          </section>
-          <dl className="pump-details">
-            <div><dt>Hour</dt><dd>{money(quote.cost?.perHour)}</dd></div>
-            <div><dt>1 in</dt><dd>{quote.cost ? `${decimal.format(quote.cost.hoursPerInch)} hr` : '—'}</dd></div>
-            <div><dt>Use</dt><dd>{quote.cost ? `${decimal.format(quote.cost.unitsPerHour)} ${unit}/hr` : '—'}</dd></div>
-            <div><dt>Run</dt><dd>{quote.cost ? `${decimal.format(quote.cost.seasonHours)} hr` : '—'}</dd></div>
+          {!districtOn && (
+            <section className="pump-season-hero" aria-label="Season">
+              <h2>Season</h2>
+              <strong>{whole(quote.cost?.perCircle)}</strong>
+              <span className="pump-season-caption">Whole pivot</span>
+              <dl>
+                <div><dt>Per inch</dt><dd>{money(quote.cost?.perAcreInch)}</dd></div>
+                <div><dt>Per round</dt><dd>{money(quote.round?.perAcre)}</dd></div>
+                <div><dt>Per acre</dt><dd>{money(quote.cost?.perAcre)}</dd></div>
+              </dl>
+            </section>
+          )}
+          {districtOn && utility && (
+            <section className="pump-compare" aria-label="Schedules">
+              <div
+                className="pump-compare-grid"
+                role="radiogroup"
+                aria-label={utility.name}
+                onKeyDown={(event) => {
+                  const names = utility.schedules.map((item) => item.id);
+                  const index = names.indexOf(schedule?.id ?? '');
+                  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+                  event.preventDefault();
+                  const step = event.key === 'ArrowRight' ? 1 : -1;
+                  const next = utility.schedules[(index + step + names.length) % names.length];
+                  if (next) selectSchedule(next);
+                }}
+              >
+                <span className="pump-compare-corner" />
+                {utility.schedules.map((item) => {
+                  const selected = item.id === schedule?.id;
+                  const base = item.code === 'IRR-A';
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      className={`pump-compare-head${base ? ' is-base' : ''}`}
+                      onClick={() => selectSchedule(item)}
+                    >
+                      <span className="pump-compare-name">{item.shortName}</span>
+                      {base ? <span className="pump-compare-base">Base</span> : null}
+                      <span className="pump-compare-code">{item.code}</span>
+                      <span className="pump-compare-rate">${item.chargePerHp.toFixed(2)} per hp</span>
+                      <span className="pump-compare-kwh">{(item.firstPricePerKwh * 100).toFixed(2)}¢ first 400 kWh/hp</span>
+                      <span className="pump-compare-kwh">{(item.secondPricePerKwh * 100).toFixed(2)}¢ after</span>
+                    </button>
+                  );
+                })}
+                <CompareRow label="Per inch" schedules={utility.schedules} values={compared.map((item) => money(item.cost?.perAcreInch))} />
+                <CompareRow label="Per round" schedules={utility.schedules} values={compared.map((item) => money(item.round?.perAcre))} />
+                <CompareRow label="Season" bold schedules={utility.schedules} values={compared.map((item) => whole(item.cost?.perCircle))} />
+                <CompareRow label="Extra cost" schedules={utility.schedules} values={cornColumns.diff} />
+                <CompareRow label="Corn to cover" schedules={utility.schedules} values={cornColumns.bushels} />
+                <CompareRow label="Corn per acre" schedules={utility.schedules} values={cornColumns.perAcre} />
+              </div>
+            </section>
+          )}
+          <dl className="pump-season-stats">
+            <div><dt>Cost per hour</dt><dd>{money(activeCost?.perHour)}</dd></div>
+            <div><dt>Hours per inch</dt><dd>{activeCost ? oneDecimal.format(activeCost.hoursPerInch) : '—'}</dd></div>
+            <div><dt>Season hours</dt><dd>{activeCost ? oneDecimal.format(activeCost.seasonHours) : '—'}</dd></div>
+            <div><dt>Power</dt><dd>{activeCost ? `${Math.round(activeCost.kw)} kW` : '—'}</dd></div>
           </dl>
-        </div>
         </div>
         <div className="pump-inputs">
           <section className="pump-card" aria-label="Well">
@@ -358,36 +384,17 @@ export default function PumpCostClient() {
                   onChange={(value) => set('prices', { ...form.prices, [form.source]: value })}
                 />
               )}
-              <div className="pump-performance pump-span">
-                <label className="pump-label" htmlFor="pump-performance">Performance</label>
-                <input
-                  id="pump-performance"
-                  className="pump-range"
-                  type="range"
-                  min="10"
-                  max="130"
-                  value={Number(form.performance) || 0}
-                  onChange={(event) => set('performance', event.target.value)}
-                  style={{ '--progress': `${(Number(form.performance) - 10) / 1.2}%` } as CSSProperties}
-                />
-                <span className="pump-control">
-                  <input
-                    aria-label="Performance"
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    value={form.performance}
-                    aria-invalid={!Number.isFinite(numeric(form.performance)) || numeric(form.performance) <= 0}
-                    onChange={(event) => set('performance', event.target.value)}
-                    onFocus={(event) => event.target.select()}
-                  />
-                  <span className="pump-unit">%</span>
-                </span>
-              </div>
+              <Field
+                label="Pump efficiency"
+                unit="%"
+                positive
+                value={form.performance}
+                onChange={(value) => set('performance', value)}
+              />
             </div>
             {electric && utility && (
               <Switch
-                label={utility.name}
+                label="SPPD rates"
                 checked={form.district}
                 onChange={(next) => set('district', next)}
               />
@@ -411,9 +418,9 @@ export default function PumpCostClient() {
             <h2>Pivot</h2>
             <div className="pump-fields">
               <Field label="Acres" unit="ac" positive value={form.acres} onChange={(value) => set('acres', value)} />
-              <Field label="Depth" unit="in" positive value={form.inches} onChange={(value) => set('inches', value)} />
+              <Field label="Season water" unit="in" positive value={form.inches} onChange={(value) => set('inches', value)} />
               <Field
-                label="Round"
+                label="Per round"
                 unit="in"
                 positive
                 wide
@@ -425,7 +432,7 @@ export default function PumpCostClient() {
               />
               {districtOn && (
                 <Field
-                  label="Corn"
+                  label="Corn price"
                   unit="$/bu"
                   positive
                   wide
@@ -439,52 +446,6 @@ export default function PumpCostClient() {
             </div>
           </section>
         </div>
-
-        {districtOn && utility && (
-          <section className="pump-compare" aria-label="Schedules">
-            <div
-              className="pump-compare-grid"
-              role="radiogroup"
-              aria-label={utility.name}
-              onKeyDown={(event) => {
-                const names = utility.schedules.map((item) => item.id);
-                const index = names.indexOf(schedule?.id ?? '');
-                if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-                event.preventDefault();
-                const step = event.key === 'ArrowRight' ? 1 : -1;
-                const next = utility.schedules[(index + step + names.length) % names.length];
-                if (next) selectSchedule(next);
-              }}
-            >
-              <span className="pump-compare-corner" />
-              {utility.schedules.map((item, index) => {
-                const selected = item.id === schedule?.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    className={`pump-compare-head is-${ACCENTS[index % ACCENTS.length]}${selected ? ' is-selected' : ''}`}
-                    onClick={() => selectSchedule(item)}
-                  >
-                    <span>{item.shortName}</span>
-                    <span className="pump-compare-code">{item.code}</span>
-                    <span className="pump-compare-rate">${item.chargePerHp.toFixed(2)}/hp</span>
-                    <span className="pump-compare-kwh">{item.firstPricePerKwh.toFixed(4)}</span>
-                    <span className="pump-compare-kwh">{item.secondPricePerKwh.toFixed(4)}</span>
-                  </button>
-                );
-              })}
-              <CompareRow label="Acre-inch" schedules={utility.schedules} selectedId={schedule?.id} values={compared.map((item) => money(item.cost?.perAcreInch))} />
-              <CompareRow label="Round" schedules={utility.schedules} selectedId={schedule?.id} values={compared.map((item) => money(item.round?.perAcre))} />
-              <CompareRow label="Season" schedules={utility.schedules} selectedId={schedule?.id} values={compared.map((item) => whole(item.cost?.perCircle))} />
-              <CompareRow label="Diff" schedules={utility.schedules} selectedId={schedule?.id} values={cornColumns.diff} />
-              <CompareRow label="bu" schedules={utility.schedules} selectedId={schedule?.id} values={cornColumns.bushels} />
-              <CompareRow label="bu/ac" schedules={utility.schedules} selectedId={schedule?.id} values={cornColumns.perAcre} />
-            </div>
-          </section>
-        )}
       </div>
     </div>
   );
@@ -493,21 +454,21 @@ export default function PumpCostClient() {
 function CompareRow({
   label,
   schedules,
-  selectedId,
   values,
+  bold = false,
 }: {
   label: string;
   schedules: PowerSchedule[];
-  selectedId?: string;
   values: string[];
+  bold?: boolean;
 }) {
   return (
     <>
-      <span className="pump-compare-label">{label}</span>
+      <span className={`pump-compare-label${bold ? ' is-season' : ''}`}>{label}</span>
       {schedules.map((item, index) => (
         <span
           key={item.id}
-          className={`pump-compare-cell${item.id === selectedId ? ' is-selected' : ''}`}
+          className={`pump-compare-cell${bold ? ' is-season' : ''}${item.code === 'IRR-A' ? ' is-base' : ''}`}
         >
           {values[index] ?? '—'}
         </span>

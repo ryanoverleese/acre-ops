@@ -231,7 +231,7 @@ test('corn bushels cover the season gap from Anytime at a typed price', () => {
   assert.equal(pump.cornBreakEven(10, 0, 4, 10).bushels, 3);
   assert.equal(pump.cornBreakEven(26, 0, 4, 10).bushels, 7);
   assert.equal(pump.cornBreakEven(26, 0, 4, 10).bushelsPerAcre.toFixed(1), '0.7');
-  assert.deepEqual(pump.cornBreakEven(80.004, 0, 0, 130), {
+  assert.deepEqual(pump.cornBreakEven(80.4, 0, 0, 130), {
     difference: 80,
     bushels: null,
     bushelsPerAcre: null,
@@ -244,13 +244,14 @@ test('corn bushels cover the season gap from Anytime at a typed price', () => {
   assert.equal(sppd.schedules[0].code, 'IRR-A');
   assert.equal(pump.cornBreakEven(base.perCircle, base.perCircle, 4, well.acres).bushels, 0);
   const expected = [
-    ['IRR-4', 861.51, 215, '1.7'],
-    ['IRR-3', 1357.78, 339, '2.6'],
-    ['IRR-2', 1936.34, 484, '3.7'],
+    ['IRR-4', 861, 215, '1.7'],
+    ['IRR-3', 1358, 340, '2.6'],
+    ['IRR-2', 1936, 484, '3.7'],
   ];
   for (const [code, difference, bushels, perAcre] of expected) {
     const index = sppd.schedules.findIndex((schedule) => schedule.code === code);
     const cover = pump.cornBreakEven(costs[index].perCircle, base.perCircle, 4, well.acres);
+    assert.equal(cover.difference, Math.round(costs[index].perCircle) - Math.round(base.perCircle), code);
     assert.equal(cover.difference, difference, code);
     assert.equal(cover.bushels, bushels, code);
     assert.equal(cover.bushelsPerAcre.toFixed(1), perAcre, code);
@@ -261,12 +262,12 @@ test('the grower page keeps the hundredth-inch round input and uses switches', (
   const page = fs.readFileSync(path.join(root, 'app/grower/pump-cost/PumpCostClient.tsx'), 'utf8');
   assert.match(page, /step="0\.01"/);
   assert.match(page, /0\.70/);
-  assert.match(page, /label="Corn"/);
+  assert.match(page, /label="Corn price"/);
   assert.match(page, /placeholder="4\.00"/);
   assert.match(page, /corn: '4\.00'/);
-  assert.match(page, /'Base'/);
+  assert.match(page, /SPPD rates/);
+  assert.match(page, />Base</);
   assert.match(page, /role="switch"/);
-  assert.match(page, /label=\{utility\.name\}/);
   assert.equal(page.includes('type="checkbox"'), false);
   assert.equal(page.includes('<p'), false);
 });

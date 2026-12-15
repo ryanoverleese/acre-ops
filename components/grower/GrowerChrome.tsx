@@ -93,15 +93,22 @@ export default function GrowerChrome({
   }
   const active = growerTabForPath(pathname);
   const name = operationName?.trim() || null;
+  const signOut = async () => {
+    await fetch('/api/grower-auth', { method: 'DELETE' });
+    window.location.href = '/grower/login';
+  };
 
   return (
     <div className={`grower-chrome${viewingAs ? ' is-viewing-as' : ''}`}>
       {!viewingAs && <GrowerActivityBeacon />}
-      {name && (
-        <header className="grower-topbar">
-          {viewingAs ? <ViewingAs name={name} /> : <span className="grower-op-name">{name}</span>}
-        </header>
-      )}
+      <header className="grower-topbar">
+        {viewingAs && name ? <ViewingAs name={name} /> : (
+          <>
+            {name ? <span className="grower-op-name">{name}</span> : <span />}
+            <button type="button" className="grower-signout grower-topbar-signout" onClick={signOut}>Sign out</button>
+          </>
+        )}
+      </header>
       <nav className="grower-tabs" aria-label="Main">
         {name && (viewingAs
           ? <span className="grower-tabs-op"><ViewingAs name={name} /></span>
@@ -116,6 +123,9 @@ export default function GrowerChrome({
             {tab.label}
           </Link>
         ))}
+        {!viewingAs && (
+          <button type="button" className="grower-tabs-signout" onClick={signOut}>Sign out</button>
+        )}
       </nav>
       {children}
       <GrowerFooter />

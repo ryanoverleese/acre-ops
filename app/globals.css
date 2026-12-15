@@ -13593,8 +13593,7 @@ a.grower-activity-jump {
   flex-direction: column;
   gap: 16px;
 }
-.pump-main { order: -1; }
-.pump-compare { order: 1; }
+.pump-main { order: -1; display: flex; flex-direction: column; gap: 12px; }
 .pump-inputs {
   display: flex;
   flex-direction: column;
@@ -13786,14 +13785,69 @@ a.grower-activity-jump {
 .pump-switch[aria-checked="true"] .pump-switch-track::after { transform: translateX(18px); }
 .pump-hero,
 .pump-stat { padding: 14px 16px; }
-.pump-hero strong {
+.pump-season-hero {
+  padding: 16px;
+  background: var(--pump-paper);
+  border: 1px solid var(--pump-stone);
+  border-radius: 6px;
+}
+.pump-season-hero h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--pump-slate);
+}
+.pump-season-hero strong {
   display: block;
-  font-size: clamp(40px, 12vw, 56px);
+  margin-top: 4px;
+  font-size: clamp(40px, 8vw, 64px);
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1;
-  color: var(--pump-sky);
+  color: #1F1E1C;
   font-variant-numeric: tabular-nums;
+}
+.pump-season-caption {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--pump-slate);
+}
+.pump-season-hero dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+}
+.pump-season-hero dt {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--pump-slate);
+}
+.pump-season-hero dd {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #1F1E1C;
+}
+.pump-season-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+  margin: 0;
+}
+.pump-season-stats dt {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--pump-slate);
+}
+.pump-season-stats dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: #1F1E1C;
 }
 .pump-stat dl,
 .pump-details {
@@ -13826,12 +13880,11 @@ a.grower-activity-jump {
 .pump-compare { padding: 8px; overflow-x: auto; }
 .pump-compare-grid {
   display: grid;
-  grid-template-columns: 52px repeat(4, minmax(0, 1fr));
+  grid-template-columns: max-content repeat(4, minmax(0, 1fr));
   gap: 4px;
   min-width: 0;
 }
-.pump-compare-cell,
-.pump-compare-head { white-space: nowrap; }
+.pump-compare-cell { white-space: nowrap; }
 .pump-compare-head,
 .pump-compare-cell,
 .pump-compare-label,
@@ -13842,22 +13895,21 @@ a.grower-activity-jump {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1px;
+  gap: 2px;
   min-height: 44px;
   padding: 8px 6px;
   border: 0;
-  border-top: 3px solid var(--pump-indigo);
   background: #fff;
-  color: var(--pump-ink);
+  color: #1F1E1C;
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
+  white-space: normal;
 }
-.pump-compare-head.is-sky { border-top-color: var(--pump-sky); }
-.pump-compare-head.is-amber { border-top-color: var(--pump-amber); }
-.pump-compare-head.is-coral { border-top-color: var(--pump-coral); }
+.pump-compare-head.is-base { box-shadow: inset 0 0 0 1px var(--pump-indigo); background: #F4F6FC; }
+.pump-compare-name { font-weight: 600; }
 .pump-compare-code,
 .pump-compare-rate,
 .pump-compare-kwh {
@@ -13866,13 +13918,11 @@ a.grower-activity-jump {
   color: var(--pump-slate);
   font-variant-numeric: tabular-nums;
 }
-.pump-compare-head.is-selected {
-  background: var(--pump-indigo);
-  color: #fff;
+.pump-compare-base {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--pump-indigo);
 }
-.pump-compare-head.is-selected .pump-compare-code,
-.pump-compare-head.is-selected .pump-compare-rate,
-.pump-compare-head.is-selected .pump-compare-kwh { color: #fff; }
 .pump-compare-label,
 .pump-compare-cell {
   display: flex;
@@ -13881,13 +13931,13 @@ a.grower-activity-jump {
   padding: 6px;
   background: #fff;
 }
-.pump-compare-cell.is-selected {
-  background: #E7EAFB;
-  color: var(--pump-indigo);
-}
-.pump-compare-cell { font-size: 12px; padding: 6px 3px; }
-.pump-compare-head { padding: 8px 3px; font-size: 12px; }
-.pump-compare-label { padding: 6px 2px; }
+.pump-compare-cell.is-base,
+.pump-compare-label.is-base { background: #F4F6FC; }
+.pump-compare-cell.is-season,
+.pump-compare-label.is-season { font-weight: 600; }
+.pump-compare-cell { font-size: 15px; font-weight: 400; padding: 6px 4px; }
+.pump-compare-head { padding: 8px 6px; }
+.pump-compare-label { padding: 6px 4px; font-size: 13px; font-weight: 400; }
 @media (min-width: 720px) {
   .pump-details { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
@@ -13897,32 +13947,33 @@ a.grower-activity-jump {
     padding-bottom: calc(28px + 52px + env(safe-area-inset-bottom, 0px));
   }
 }
+.grower-topbar { justify-content: space-between; }
+.grower-topbar-signout { margin-left: auto; }
+.grower-tabs-signout {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: #5A5A5A;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+@media (min-width: 720px) {
+  .pump-season-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 @media (min-width: 1024px) {
   .pump-page.grower-shell { padding-bottom: 48px; }
-  .pump-main { order: 0; }
+  .pump-main { order: 0; grid-area: results; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .pump-inputs { grid-area: inputs; }
   .pump-layout {
     display: grid;
     grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
-    grid-template-areas:
-      "inputs summary"
-      "inputs compare";
+    grid-template-areas: "inputs results";
     column-gap: 28px;
-    row-gap: 16px;
     align-items: start;
   }
-  .pump-inputs { grid-area: inputs; }
-  .pump-main { grid-area: summary; min-width: 0; }
-  .pump-board {
-    display: grid;
-    grid-template-columns: minmax(160px, 1.1fr) minmax(0, 1fr) minmax(0, 1fr);
-    gap: 12px;
-    align-items: stretch;
-  }
-  .pump-details { grid-column: 1 / -1; }
-  .pump-hero strong { font-size: clamp(44px, 3.4vw, 72px); }
-  .pump-compare { grid-area: compare; order: 0; min-width: 0; }
-  .pump-compare-grid { min-width: 0; }
-  .pump-compare-cell { font-size: 20px; min-height: 48px; }
-  .pump-stat dd { font-size: 22px; }
+  .pump-season-hero strong { font-size: clamp(48px, 4vw, 72px); }
 }
 
