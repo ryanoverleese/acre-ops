@@ -304,7 +304,9 @@ test('the grower page keeps the hundredth-inch round input and uses switches', (
   assert.match(page, /SPPD rates/);
   assert.match(page, />Base</);
   assert.match(page, /role="switch"/);
-  assert.match(page, /label="Bu\/ac to cover switch"/);
+  assert.equal(page.includes('Bu/ac to cover switch'), false);
+  assert.match(page, /label="Corn to cover"/);
+  assert.match(page, /yieldOverBase/);
   assert.equal(page.includes('Corn per acre'), false);
   assert.equal(page.includes('over Anytime'), false);
   assert.equal(page.includes('Season water'), false);

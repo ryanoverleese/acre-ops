@@ -266,20 +266,18 @@ export default function PumpCostClient() {
     const price = numeric(form.corn);
     const acres = quote.acres;
     const cells = compared.map((item) => {
-      if (item.schedule.code === 'IRR-A') return { diff: '—', bushels: '—', perAcre: '—' };
+      if (item.schedule.code === 'IRR-A') return { diff: '—', bushels: '—' };
       const cover = item.cost != null && base != null
         ? cornBreakEven(item.cost.perCircle, base, price, acres)
         : null;
       return {
         diff: cover ? whole(cover.difference) : '—',
         bushels: cover?.bushels == null ? '—' : wholeCount.format(cover.bushels),
-        perAcre: cover?.bushelsPerAcre == null ? '—' : oneDecimal.format(cover.bushelsPerAcre),
       };
     });
     return {
       diff: cells.map((cell) => cell.diff),
       bushels: cells.map((cell) => cell.bushels),
-      perAcre: cells.map((cell) => cell.perAcre),
     };
   }, [compared, form.corn, quote.acres]);
 
@@ -373,7 +371,6 @@ export default function PumpCostClient() {
                     </button>
                   );
                 })}
-                <CompareRow label="Bu/ac to cover switch" emphasis schedules={utility.schedules} values={cornColumns.perAcre} />
                 <CompareRow label="Per inch" schedules={utility.schedules} values={compared.map((item) => money(item.cost?.perAcreInch))} />
                 <CompareRow label="Per round" schedules={utility.schedules} values={compared.map((item) => money(item.round?.perAcre))} />
                 <CompareRow label="Season" bold schedules={utility.schedules} values={compared.map((item) => whole(item.cost?.perCircle))} />
