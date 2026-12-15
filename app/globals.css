@@ -13781,7 +13781,7 @@ a.grower-activity-jump {
   background: #fff;
   transition: transform 120ms ease;
 }
-.pump-switch[aria-checked="true"] .pump-switch-track { background: var(--pump-indigo); }
+.pump-switch[aria-checked="true"] .pump-switch-track { background: #2F5D3A; }
 .pump-switch[aria-checked="true"] .pump-switch-track::after { transform: translateX(18px); }
 .pump-hero,
 .pump-stat { padding: 14px 16px; }

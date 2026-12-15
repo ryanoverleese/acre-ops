@@ -166,13 +166,13 @@ export default function PumpWellSource({
   const showChosen = chosen != null && !changing;
 
   return (
-    <div className="pump-well-source">
+    <div className="grower-login-field">
       {fields.length > 0 && (
-        <label className="pump-field" htmlFor="pump-field">
-          <span className="pump-label">Field</span>
-          <span className="pump-control">
-            <select
+        <label className="grower-login-field" htmlFor="pump-field">
+          <span className="grower-login-label">Field</span>
+          <select
               id="pump-field"
+              className="grower-login-input"
               value={fieldId}
               onChange={(event) => {
                 const id = event.target.value;
@@ -188,27 +188,26 @@ export default function PumpWellSource({
                 </option>
               ))}
             </select>
-          </span>
         </label>
       )}
-      {unavailable && <div className="pump-unavailable" role="status">Wells unavailable</div>}
+      {unavailable && <div className="grower-list-meta" role="status">Wells unavailable</div>}
       {showChosen && chosen && (
-        <button type="button" className="pump-well-chosen" onClick={() => setChanging(true)}>
+        <button type="button" className="grower-admin-row" onClick={() => setChanging(true)}>
           <span>{chosen.registration}</span>
           {chosen.gpm != null && <span>{formatWellNumber(chosen.gpm)} gpm</span>}
           {levels(chosen) && <span>{levels(chosen)}</span>}
           {chosen.year != null && <span>{chosen.year}</span>}
-          <span className="pump-well-change">Change</span>
+          <span className="grower-admin-meta">Change</span>
         </button>
       )}
       {showList && (
         <>
-          <ul className="pump-wells">
+          <ul className="grower-admin-list">
             {shown.map((well) => (
               <li key={well.registration}>
                 <button
                   type="button"
-                  className={chosen?.registration === well.registration ? 'is-selected' : undefined}
+                  className="grower-admin-row"
                   onClick={() => choose(well)}
                 >
                   <span>{well.registration}</span>
@@ -219,7 +218,7 @@ export default function PumpWellSource({
             ))}
           </ul>
           {match && !expanded && match.more.length > 0 && (
-            <button type="button" className="pump-more" onClick={() => setExpanded(true)}>More</button>
+            <button type="button" className="grower-viewing-link" onClick={() => setExpanded(true)}>More</button>
           )}
         </>
       )}
