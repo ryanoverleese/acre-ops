@@ -213,13 +213,13 @@ export function cornBreakEven(
   };
 }
 
-/** Quiet comparison of bushels per acre above the Anytime schedule. */
+/** Bushels per acre to cover a switch off the Anytime schedule. */
 export function yieldOverBase(rows: { label: string; bushelsPerAcre: number }[]): string | null {
   const usable = rows.filter((row) => Number.isFinite(row.bushelsPerAcre));
   if (!usable.length) return null;
   const parts = usable.map((row, index) => {
     const amount = row.bushelsPerAcre.toFixed(1);
-    return index === 0 ? `${row.label} ${amount} bu/ac` : `${row.label} ${amount}`;
+    return index === 0 ? `Switch to ${row.label}: ${amount} bu/ac` : `${row.label}: ${amount}`;
   });
-  return `${parts.join(' · ')} over Anytime`;
+  return parts.join(' · ');
 }

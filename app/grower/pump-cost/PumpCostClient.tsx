@@ -366,7 +366,7 @@ export default function PumpCostClient() {
                     </button>
                   );
                 })}
-                <CompareRow label="Corn per acre" emphasis schedules={utility.schedules} values={cornColumns.perAcre} />
+                <CompareRow label="Bu/ac to cover switch" emphasis schedules={utility.schedules} values={cornColumns.perAcre} />
                 <CompareRow label="Per inch" schedules={utility.schedules} values={compared.map((item) => money(item.cost?.perAcreInch))} />
                 <CompareRow label="Per round" schedules={utility.schedules} values={compared.map((item) => money(item.round?.perAcre))} />
                 <CompareRow label="Season" bold schedules={utility.schedules} values={compared.map((item) => whole(item.cost?.perCircle))} />

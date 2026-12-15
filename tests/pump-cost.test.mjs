@@ -134,6 +134,7 @@ test('Southern Public Power 2026 schedules keep the published horsepower and ene
       ['IRR-4', 32.25, 0.0673, 0.0461],
       ['IRR-3', 37, 0.0704, 0.0502],
       ['IRR-2', 43, 0.0735, 0.0533],
+      ['IRR-F', 52.5, 0.1048, 0.0759],
     ],
   );
   for (const schedule of sppd.schedules) {
@@ -262,19 +263,23 @@ test('3-day corn bushels use the unrounded gap, not the displayed whole dollars'
   assert.equal(cover.bushelsPerAcre.toFixed(1), '2.6');
 });
 
-test('yield line stays quiet and uses one-decimal bushels per acre', () => {
+test('yield line names the switch in bushels per acre', () => {
   assert.equal(
     pump.yieldOverBase([
       { label: 'Four Day', bushelsPerAcre: 1.656 },
       { label: 'Three Day', bushelsPerAcre: 2.611 },
       { label: 'Two Day', bushelsPerAcre: 3.724 },
+      { label: 'Full power', bushelsPerAcre: 8.234 },
     ]),
-    'Four Day 1.7 bu/ac · Three Day 2.6 · Two Day 3.7 over Anytime',
+    'Switch to Four Day: 1.7 bu/ac · Three Day: 2.6 · Two Day: 3.7 · Full power: 8.2',
   );
   const line = pump.yieldOverBase([{ label: 'Three Day', bushelsPerAcre: 2.611 }]);
-  assert.equal(line, 'Three Day 2.6 bu/ac over Anytime');
+  assert.equal(line, 'Switch to Three Day: 2.6 bu/ac');
   assert.equal(pump.yieldOverBase([]), null);
-  assert.doesNotMatch(line, /save|!/i);
+  assert.doesNotMatch(line, /cost|save|!/i);
+  const full = sppd.schedules.find((schedule) => schedule.code === 'IRR-F');
+  assert.equal(full.shortName, 'Full power');
+  assert.equal(full.source, 'https://southernpd.com/wp-content/uploads/IRR-F-IRRIGATION-SERVICE-FULL-SERVICE-2.pdf');
 });
 
 test('the grower page keeps the hundredth-inch round input and uses switches', () => {
@@ -287,6 +292,9 @@ test('the grower page keeps the hundredth-inch round input and uses switches', (
   assert.match(page, /SPPD rates/);
   assert.match(page, />Base</);
   assert.match(page, /role="switch"/);
+  assert.match(page, /label="Bu\/ac to cover switch"/);
+  assert.equal(page.includes('Corn per acre'), false);
+  assert.equal(page.includes('over Anytime'), false);
   assert.match(page, /label="More"/);
   assert.match(page, /useState\(false\)/);
   const corn = page.indexOf('label="Corn price"');

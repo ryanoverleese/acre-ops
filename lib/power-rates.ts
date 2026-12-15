@@ -30,6 +30,7 @@ export interface PowerUtility {
  * https://southernpd.com/wp-content/uploads/IRR-4-IRRIGATION-SERVICE-FOUR-DAY-PLUS-SUNDAY-2.pdf
  * https://southernpd.com/wp-content/uploads/IRR-3-IRRIGATION-SERVICE-THREE-DAY-PLUS-SUNDAY-2.pdf
  * https://southernpd.com/wp-content/uploads/IRR-2-IRRIGATION-SERVICE-TWO-DAY-PLUS-SUNDAY-2.pdf
+ * https://southernpd.com/wp-content/uploads/IRR-F-IRRIGATION-SERVICE-FULL-SERVICE-2.pdf
  */
 export const POWER_UTILITIES: PowerUtility[] = [
   {
@@ -77,6 +78,16 @@ export const POWER_UTILITIES: PowerUtility[] = [
         firstPricePerKwh: 0.0735,
         secondPricePerKwh: 0.0533,
         source: 'https://southernpd.com/wp-content/uploads/IRR-2-IRRIGATION-SERVICE-TWO-DAY-PLUS-SUNDAY-2.pdf',
+      },
+      {
+        id: 'irr-f',
+        code: 'IRR-F',
+        name: 'Full power',
+        shortName: 'Full power',
+        chargePerHp: 52.5,
+        firstPricePerKwh: 0.1048,
+        secondPricePerKwh: 0.0759,
+        source: 'https://southernpd.com/wp-content/uploads/IRR-F-IRRIGATION-SERVICE-FULL-SERVICE-2.pdf',
       },
     ],
   },

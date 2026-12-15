@@ -13880,7 +13880,7 @@ a.grower-activity-jump {
 .pump-compare { padding: 8px; overflow-x: auto; }
 .pump-compare-grid {
   display: grid;
-  grid-template-columns: max-content repeat(4, minmax(0, 1fr));
+  grid-template-columns: max-content repeat(5, minmax(0, 1fr));
   gap: 4px;
   min-width: 0;
 }
@@ -13956,6 +13956,19 @@ a.grower-activity-jump {
   .grower-chrome:not(.grower-chrome-login) > .pump-page.grower-shell {
     padding-bottom: calc(28px + 52px + env(safe-area-inset-bottom, 0px));
   }
+  .pump-main { min-width: 0; }
+  .pump-compare-grid {
+    width: 100%;
+    grid-template-columns: 4.4rem repeat(5, minmax(0, 1fr));
+  }
+  .pump-compare-cell { font-size: 12px; padding: 6px 1px; }
+  .pump-compare-head { padding: 6px 2px; }
+  .pump-compare-name { font-size: 12px; }
+  .pump-compare-code,
+  .pump-compare-rate,
+  .pump-compare-kwh,
+  .pump-compare-base { font-size: 10px; }
+  .pump-compare-label { max-width: none; font-size: 12px; white-space: normal; }
 }
 .grower-topbar { justify-content: space-between; }
 .grower-topbar-signout { margin-left: auto; }
