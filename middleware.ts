@@ -55,6 +55,12 @@ const authenticatedMiddleware = auth(async (req, _event: NextFetchEvent) => {
     return NextResponse.next();
   }
 
+  // Nebraska well lookup for the pump page. Grower cookie only; no office session.
+  if (pathname === '/api/grower-wells' || pathname.startsWith('/api/grower-wells/')) {
+    if (req.method === 'GET' && grower) return NextResponse.next();
+    return NextResponse.json({ error: 'Sign in with an authorized account' }, { status: 401 });
+  }
+
   // Page-view beacon. Office sign-in is not required; the route records only
   // the signed grower cookie's farm.
   if (pathname === '/api/grower-activity' && req.method === 'POST') {

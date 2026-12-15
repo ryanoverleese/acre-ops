@@ -28,6 +28,7 @@ const PAGE_VIEWS = new Set([
   '/grower/fields',
   '/grower/hardware',
   '/grower/recommendations',
+  '/grower/pump-cost',
 ]);
 
 const CHICAGO = new Intl.DateTimeFormat('en-US', {
@@ -92,6 +93,7 @@ export function describeGrowerActivity(event: {
   if (event.eventType === 'logout') return 'Signed out';
   if (event.path === '/grower/hardware') return 'Probes';
   if (event.path === '/grower/recommendations') return 'Recommendations';
+  if (event.path === '/grower/pump-cost') return 'Pump';
   if (event.path === '/grower/fields') return 'Fields';
   const name = event.fieldName?.trim();
   if (name) return `Field · ${name}`;

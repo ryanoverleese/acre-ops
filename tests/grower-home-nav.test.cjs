@@ -15,6 +15,7 @@ test('grower opens on Fields and does not keep a home page', () => {
     'app/grower/fields/GrowerFieldsList.tsx',
     'app/grower/hardware/GrowerHardwareList.tsx',
     'app/grower/recommendations/GrowerRecommendationsList.tsx',
+    'app/grower/pump-cost/PumpCostClient.tsx',
   ]) {
     const src = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
     assert.equal(src.includes('>Home<'), false, file);

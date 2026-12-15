@@ -20,6 +20,7 @@ test('page labels and Central time stay readable', () => {
   assert.equal(display.isGrowerPageViewPath('/grower/fields'), true);
   assert.equal(display.isGrowerPageViewPath('/grower/hardware'), true);
   assert.equal(display.isGrowerPageViewPath('/grower/recommendations'), true);
+  assert.equal(display.isGrowerPageViewPath('/grower/pump-cost'), true);
   assert.equal(display.isGrowerPageViewPath('/grower/fields/9'), true);
   assert.equal(display.isGrowerPageViewPath('/grower/login'), false);
   assert.equal(display.fieldIdFromGrowerPath('/grower/fields/42'), 42);
@@ -43,6 +44,12 @@ test('page labels and Central time stay readable', () => {
     fieldName: null,
     fieldId: null,
   }), 'Probes');
+  assert.equal(display.describeGrowerActivity({
+    eventType: 'page_view',
+    path: '/grower/pump-cost',
+    fieldName: null,
+    fieldId: null,
+  }), 'Pump');
   assert.equal(display.describeGrowerActivity({
     eventType: 'login',
     path: '/grower/login',

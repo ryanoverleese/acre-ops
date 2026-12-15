@@ -67,6 +67,7 @@ export const API_ROOTS = new Set<string>([
   'geocode',
   'grower-activity',
   'grower-auth',
+  'grower-wells',
   'install',
   'installer',
   'installer-auth',

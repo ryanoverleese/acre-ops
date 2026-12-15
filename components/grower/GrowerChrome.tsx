@@ -32,7 +32,16 @@ function RecsIcon() {
   );
 }
 
-const ICONS = { fields: FieldsIcon, probes: PinIcon, recs: RecsIcon };
+function PumpIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <circle cx="8" cy="8.5" r="4.75" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M8 8.5 10.4 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+const ICONS = { fields: FieldsIcon, probes: PinIcon, recs: RecsIcon, pump: PumpIcon };
 
 function GrowerFooter() {
   return (
@@ -84,15 +93,22 @@ export default function GrowerChrome({
   }
   const active = growerTabForPath(pathname);
   const name = operationName?.trim() || null;
+  const signOut = async () => {
+    await fetch('/api/grower-auth', { method: 'DELETE' });
+    window.location.href = '/grower/login';
+  };
 
   return (
     <div className={`grower-chrome${viewingAs ? ' is-viewing-as' : ''}`}>
       {!viewingAs && <GrowerActivityBeacon />}
-      {name && (
-        <header className="grower-topbar">
-          {viewingAs ? <ViewingAs name={name} /> : <span className="grower-op-name">{name}</span>}
-        </header>
-      )}
+      <header className="grower-topbar">
+        {viewingAs && name ? <ViewingAs name={name} /> : (
+          <>
+            {name ? <span className="grower-op-name">{name}</span> : <span />}
+            <button type="button" className="grower-signout grower-topbar-signout" onClick={signOut}>Sign out</button>
+          </>
+        )}
+      </header>
       <nav className="grower-tabs" aria-label="Main">
         {name && (viewingAs
           ? <span className="grower-tabs-op"><ViewingAs name={name} /></span>
@@ -107,6 +123,9 @@ export default function GrowerChrome({
             {tab.label}
           </Link>
         ))}
+        {!viewingAs && (
+          <button type="button" className="grower-tabs-signout" onClick={signOut}>Sign out</button>
+        )}
       </nav>
       {children}
       <GrowerFooter />

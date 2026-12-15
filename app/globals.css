@@ -13551,3 +13551,588 @@ a.grower-activity-jump {
   font-size: 14px;
 }
 
+/* Grower pump cost. Sans only. Palette: Paper, Stone, Slate, Graphite, Indigo, Sky, Coral, Amber. */
+.grower-pill {
+  width: 100%;
+  max-width: 440px;
+}
+.grower-pill a {
+  gap: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pump-page {
+  --pump-paper: #F3F1EC;
+  --pump-stone: #DAD6CD;
+  --pump-slate: #6B7076;
+  --pump-ink: #1F1E1C;
+  --pump-indigo: #3B4FD2;
+  --pump-sky: #4C93C9;
+  --pump-coral: #E2664C;
+  --pump-amber: #E0A23B;
+  --pump-sage: #6F8A6B;
+  --pump-crimson: #C13B3A;
+  color: var(--pump-ink);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.grower-chrome > .pump-page.grower-shell {
+  min-height: 0;
+  max-width: none;
+}
+.pump-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pump-actions .grower-signout {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.pump-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.pump-main { order: -1; display: flex; flex-direction: column; gap: 12px; }
+.pump-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pump-card,
+.pump-hero,
+.pump-stat,
+.pump-compare {
+  background: var(--pump-paper);
+  border: 1px solid var(--pump-stone);
+  border-radius: 6px;
+}
+.pump-card { padding: 14px; }
+.pump-card h2,
+.pump-hero h2,
+.pump-stat h2 {
+  margin: 0 0 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--pump-slate);
+}
+.pump-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 12px;
+}
+.pump-span { grid-column: 1 / -1; }
+.pump-field,
+.pump-performance {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.pump-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--pump-slate);
+}
+.pump-control {
+  position: relative;
+  display: block;
+}
+.pump-control input,
+.pump-control select {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--pump-stone);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--pump-ink);
+  font: inherit;
+  font-size: 16px;
+}
+.pump-control input { padding-right: 4.6em; }
+.pump-control input[aria-invalid="true"] { border-color: var(--pump-crimson); }
+.pump-control input:focus,
+.pump-control select:focus,
+.pump-range:focus-visible,
+.pump-switch:focus-visible,
+.pump-compare-head:focus-visible {
+  outline: 2px solid var(--pump-indigo);
+  outline-offset: 1px;
+}
+.pump-unit {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--pump-slate);
+  font-size: 13px;
+  pointer-events: none;
+}
+.pump-performance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 108px;
+  gap: 8px 12px;
+  align-items: center;
+}
+.pump-performance .pump-control input {
+  padding-right: 1.8em;
+  text-align: right;
+}
+.pump-performance .pump-label { grid-column: 1 / -1; }
+.pump-range {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--pump-indigo);
+}
+.pump-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pump-static {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pump-slate);
+}
+.pump-well-source { margin-bottom: 12px; }
+.pump-well-source .pump-field { margin-bottom: 8px; }
+.pump-unavailable {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pump-crimson);
+}
+.pump-well-chosen,
+.pump-wells button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--pump-stone);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--pump-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.pump-well-chosen,
+.pump-wells button.is-selected {
+  border-color: var(--pump-indigo);
+  background: #E7EAFB;
+}
+.pump-well-change { margin-left: auto; color: var(--pump-indigo); font-weight: 600; }
+.pump-wells { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.pump-more {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--pump-indigo);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pump-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pump-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.pump-switch-track {
+  position: relative;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--pump-stone);
+}
+.pump-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 120ms ease;
+}
+.pump-switch[aria-checked="true"] .pump-switch-track { background: #2F5D3A; }
+.pump-switch[aria-checked="true"] .pump-switch-track::after { transform: translateX(18px); }
+.pump-hero,
+.pump-stat { padding: 14px 16px; }
+.pump-season-hero {
+  padding: 16px;
+  background: var(--pump-paper);
+  border: 1px solid var(--pump-stone);
+  border-radius: 6px;
+}
+.pump-season-hero h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--pump-slate);
+}
+.pump-season-hero strong {
+  display: block;
+  margin-top: 4px;
+  font-size: clamp(40px, 8vw, 64px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: #1F1E1C;
+  font-variant-numeric: tabular-nums;
+}
+.pump-season-caption {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--pump-slate);
+}
+.pump-season-hero dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+}
+.pump-season-hero dt {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--pump-slate);
+}
+.pump-season-hero dd {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #1F1E1C;
+}
+.pump-season-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+  margin: 0;
+}
+.pump-season-stats dt {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--pump-slate);
+}
+.pump-season-stats dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: #1F1E1C;
+}
+.pump-stat dl,
+.pump-details {
+  display: grid;
+  gap: 8px 16px;
+  margin: 0;
+}
+.pump-stat dl { grid-template-columns: 1fr 1fr; }
+.pump-details {
+  grid-template-columns: 1fr 1fr;
+  padding: 0 2px;
+}
+.pump-stat dt,
+.pump-details dt,
+.pump-compare-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--pump-slate);
+}
+.pump-stat dd,
+.pump-details dd,
+.pump-compare-cell {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--pump-ink);
+}
+.pump-details dd { font-size: 15px; }
+.pump-compare { padding: 8px; overflow-x: auto; }
+.pump-compare-grid {
+  display: grid;
+  grid-template-columns: max-content repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  min-width: 0;
+}
+.pump-compare-cell { white-space: nowrap; }
+.pump-compare-head,
+.pump-compare-cell,
+.pump-compare-label,
+.pump-compare-corner {
+  border-radius: 4px;
+}
+.pump-compare-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 44px;
+  padding: 8px 6px;
+  border: 0;
+  background: #fff;
+  color: #1F1E1C;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  white-space: normal;
+}
+.pump-compare-head.is-base { box-shadow: inset 0 0 0 1px var(--pump-indigo); background: #F4F6FC; }
+.pump-compare-name { font-weight: 600; }
+.pump-compare-code,
+.pump-compare-rate,
+.pump-compare-kwh {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--pump-slate);
+  font-variant-numeric: tabular-nums;
+}
+.pump-compare-base {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--pump-indigo);
+}
+.pump-compare-label,
+.pump-compare-cell {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px;
+  background: #fff;
+}
+.pump-compare-cell.is-base,
+.pump-compare-label.is-base { background: #F4F6FC; }
+.pump-compare-cell.is-season,
+.pump-compare-label.is-season { font-weight: 600; }
+.pump-compare-cell.is-emphasis,
+.pump-compare-label.is-emphasis { font-weight: 600; color: #1F1E1C; }
+.pump-yield {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #1F1E1C;
+}
+.pump-acres-note {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  font-size: 15px;
+  color: var(--pump-ink);
+}
+.pump-acres-note span:first-child {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--pump-slate);
+}
+.pump-more-fields { margin-top: 12px; }
+.pump-compare-cell { font-size: 15px; font-weight: 400; padding: 6px 4px; }
+.pump-compare-head { padding: 8px 6px; }
+.pump-compare-label { padding: 6px 4px; font-size: 13px; font-weight: 400; }
+@media (min-width: 720px) {
+  .pump-details { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.pump-round h2 { color: var(--pump-sage); }
+@media (max-width: 1023px) {
+  .grower-chrome:not(.grower-chrome-login) > .pump-page.grower-shell {
+    padding-bottom: calc(28px + 52px + env(safe-area-inset-bottom, 0px));
+  }
+  .pump-main { min-width: 0; }
+  .pump-compare-grid {
+    width: 100%;
+    grid-template-columns: 4.4rem repeat(5, minmax(0, 1fr));
+  }
+  .pump-compare-cell { font-size: 12px; padding: 6px 1px; }
+  .pump-compare-head { padding: 6px 2px; }
+  .pump-compare-name { font-size: 12px; }
+  .pump-compare-code,
+  .pump-compare-rate,
+  .pump-compare-kwh,
+  .pump-compare-base { font-size: 10px; }
+  .pump-compare-label { max-width: none; font-size: 12px; white-space: normal; }
+}
+.grower-topbar { justify-content: space-between; }
+.grower-topbar-signout { margin-left: auto; }
+.grower-tabs-signout {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: #5A5A5A;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+@media (min-width: 720px) {
+  .pump-season-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .pump-page.grower-shell { padding-bottom: 48px; }
+  .pump-main { order: 0; grid-area: results; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .pump-inputs { grid-area: inputs; }
+  .pump-layout {
+    display: grid;
+    grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
+    grid-template-areas: "inputs results";
+    column-gap: 28px;
+    align-items: start;
+  }
+  .pump-season-hero strong { font-size: clamp(48px, 4vw, 72px); }
+}
+.pump-shell { background: #f4f5f7; }
+.pump-frame { max-width: 960px; margin: 0 auto; }
+.pump-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.pump-card {
+  background: #fff;
+  border: 1px solid #e2e5ea;
+  border-radius: 12px;
+  padding: 16px 16px 12px;
+}
+.pump-card-title, .pump-group {
+  margin: 0 0 12px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+.pump-group { margin: 16px 0 4px; font-size: 13px; }
+.pump-acres {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  min-height: 36px;
+  font-size: 15px;
+}
+.pump-acres span { font-size: 13px; font-weight: 500; color: #666; }
+.pump-acres strong { font-weight: 600; }
+.pump-kicker {
+  margin: 0 0 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #5a5a5a;
+}
+.pump-kicker-season { margin-top: 18px; }
+.pump-scheds { list-style: none; margin: 0; padding: 0; }
+.pump-sched {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #eee;
+}
+.pump-sched-name { font-size: 15px; font-weight: 600; }
+.pump-sched-fig { text-align: right; }
+.pump-sched-num {
+  display: block;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: #1a1a1a;
+}
+.pump-sched-cost {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #5a5a5a;
+}
+.pump-hero-num {
+  margin: 0;
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #2F5D3A;
+}
+.pump-hero-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  text-align: center;
+}
+.pump-hero-split span { font-size: 13px; color: #5a5a5a; }
+.pump-hero-split strong { display: block; margin-top: 4px; font-size: 26px; font-weight: 700; letter-spacing: -0.03em; }
+.pump-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid #eee;
+}
+.pump-note div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: #5a5a5a;
+}
+.pump-note dt { margin: 0; font-weight: 500; }
+.pump-note dd { margin: 0; font-weight: 600; color: #1a1a1a; }
+.pump-well-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  width: 100%;
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid #eee;
+  background: none;
+  color: #1a1a1a;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.pump-well-row span:first-child { font-weight: 600; }
+@media (max-width: 800px) {
+  .pump-grid { grid-template-columns: 1fr; }
+  .pump-answer { order: -1; }
+  .pump-hero-num { font-size: 44px; }
+  .pump-sched-num { font-size: 24px; }
+}
+
