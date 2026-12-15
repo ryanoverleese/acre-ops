@@ -232,7 +232,7 @@ test('corn bushels cover the season gap from Anytime at a typed price', () => {
   assert.equal(pump.cornBreakEven(26, 0, 4, 10).bushels, 7);
   assert.equal(pump.cornBreakEven(26, 0, 4, 10).bushelsPerAcre.toFixed(1), '0.7');
   assert.deepEqual(pump.cornBreakEven(80.4, 0, 0, 130), {
-    difference: 80,
+    difference: 80.4,
     bushels: null,
     bushelsPerAcre: null,
   });
@@ -243,19 +243,23 @@ test('corn bushels cover the season gap from Anytime at a typed price', () => {
   const base = costs[0];
   assert.equal(sppd.schedules[0].code, 'IRR-A');
   assert.equal(pump.cornBreakEven(base.perCircle, base.perCircle, 4, well.acres).bushels, 0);
-  const expected = [
-    ['IRR-4', 861, 215, '1.7'],
-    ['IRR-3', 1358, 340, '2.6'],
-    ['IRR-2', 1936, 484, '3.7'],
-  ];
-  for (const [code, difference, bushels, perAcre] of expected) {
-    const index = sppd.schedules.findIndex((schedule) => schedule.code === code);
+  for (const schedule of sppd.schedules.slice(1)) {
+    const index = sppd.schedules.findIndex((item) => item.code === schedule.code);
+    const raw = costs[index].perCircle - base.perCircle;
     const cover = pump.cornBreakEven(costs[index].perCircle, base.perCircle, 4, well.acres);
-    assert.equal(cover.difference, Math.round(costs[index].perCircle) - Math.round(base.perCircle), code);
-    assert.equal(cover.difference, difference, code);
-    assert.equal(cover.bushels, bushels, code);
-    assert.equal(cover.bushelsPerAcre.toFixed(1), perAcre, code);
+    assert.equal(cover.difference, raw, schedule.code);
+    assert.equal(cover.bushels, Math.round(raw / 4), schedule.code);
+    assert.equal(cover.bushelsPerAcre, raw / 4 / well.acres, schedule.code);
   }
+});
+
+test('3-day corn bushels use the unrounded gap, not the displayed whole dollars', () => {
+  const cover = pump.cornBreakEven(5462.72, 4104.94, 4, 130);
+  assert.ok(Math.abs(cover.difference - 1357.78) < 0.02);
+  assert.equal(Math.round(cover.difference), 1358);
+  assert.equal(cover.bushels, 339);
+  assert.equal(Math.round(1358 / 4), 340);
+  assert.equal(cover.bushelsPerAcre.toFixed(1), '2.6');
 });
 
 test('the grower page keeps the hundredth-inch round input and uses switches', () => {

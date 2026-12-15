@@ -191,8 +191,8 @@ export interface CornBreakEven {
 
 /**
  * Season-cost gap from a base schedule, then bushels of corn to cover it.
- * Both season totals are rounded to whole dollars first, so the gap matches
- * the figures in the table. Bushels use that whole-dollar gap.
+ * The gap stays unrounded. Whole dollars are a display choice. Bushels are
+ * Math.round of that unrounded gap divided by the corn price.
  */
 export function cornBreakEven(
   seasonCost: number,
@@ -201,7 +201,7 @@ export function cornBreakEven(
   acres: number,
 ): CornBreakEven | null {
   if (![seasonCost, baseSeasonCost].every((n) => Number.isFinite(n))) return null;
-  const difference = Math.round(seasonCost) - Math.round(baseSeasonCost);
+  const difference = seasonCost - baseSeasonCost;
   if (!(Number.isFinite(cornPrice) && cornPrice > 0) || !(Number.isFinite(acres) && acres > 0)) {
     return { difference, bushels: null, bushelsPerAcre: null };
   }
