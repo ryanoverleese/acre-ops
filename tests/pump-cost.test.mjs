@@ -1,0 +1,232 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import ts from 'typescript';
+
+const root = path.resolve(import.meta.dirname, '..');
+
+function loadTs(rel) {
+  const filename = path.join(root, rel.endsWith('.ts') ? rel : `${rel}.ts`);
+  const source = fs.readFileSync(filename, 'utf8');
+  const output = ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      esModuleInterop: true,
+    },
+    fileName: filename,
+  }).outputText;
+  const mod = { exports: {} };
+  const localRequire = (id) => {
+    if (id.startsWith('@/')) return loadTs(id.slice(2));
+    if (id.startsWith('.')) {
+      const resolved = path.join(path.dirname(filename), id);
+      return loadTs(path.relative(root, resolved));
+    }
+    throw new Error(`unexpected import ${id}`);
+  };
+  const run = new Function('exports', 'require', 'module', output);
+  run(mod.exports, localRequire, mod);
+  return mod.exports;
+}
+
+const pump = loadTs('lib/pump-cost.ts');
+const rates = loadTs('lib/power-rates.ts');
+const {
+  calculatePumpCost,
+  calculateRoundCost,
+  calculateScheduledPumpCost,
+  tieredEnergyCost,
+} = pump;
+
+const well = {
+  gpm: 800, lift: 125, psi: 35, source: 'diesel', price: 3.50,
+  performance: 100, acres: 130, inches: 12,
+};
+
+const sppd = rates.POWER_UTILITIES.find((utility) => utility.id === 'sppd');
+
+test('Nebraska-standard diesel pivot, using unrounded rates for season totals', () => {
+  const cost = calculatePumpCost(well);
+  assert.equal(cost.unitsPerHour.toFixed(5), '3.32687');
+  assert.equal(cost.hoursPerInch.toFixed(2), '73.54');
+  assert.equal(cost.perHour.toFixed(2), '11.64');
+  assert.equal(cost.perAcreInch.toFixed(2), '6.59');
+  assert.equal(cost.perAcre.toFixed(2), '79.05');
+  assert.equal(Math.round(cost.perCircle), 10276);
+});
+
+test('each fuel supplies the same water horsepower at 80% performance', () => {
+  for (const [source, criterion] of Object.entries({
+    diesel: 12.5, electric: 0.885, naturalGas: 61.7, propane: 6.89, gasoline: 8.66,
+  })) {
+    const cost = calculatePumpCost({ ...well, source, performance: 80, friction: 10 });
+    const expectedHp = 800 * 215.85 / 3960;
+    assert.ok(Math.abs(cost.unitsPerHour * criterion * 0.8 - expectedHp) < 1e-10);
+  }
+});
+
+test('seasonal charge is electric only and spreads over all acre-inches and hours', () => {
+  const input = { ...well, source: 'electric', price: 0.10, chargePerHp: 20, motorHp: 78 };
+  const cost = calculatePumpCost(input);
+  const longer = calculatePumpCost({ ...input, inches: 24 });
+  assert.equal(cost.fixedCost, 1560);
+  assert.equal(cost.perCircle, cost.energyCost + 1560);
+  assert.equal(longer.energyCost, 2 * cost.energyCost);
+  assert.ok(Math.abs(longer.perAcreInch - (cost.perAcreInch - 0.5)) < 1e-10);
+  assert.ok(Math.abs(cost.perHour - cost.perCircle / 882.505) < 1e-10);
+  assert.equal(calculatePumpCost({ ...input, source: 'diesel' }).fixedCost, 0);
+});
+
+test('one round multiplies the unrounded acre-inch cost and hours per inch', () => {
+  const cost = calculatePumpCost(well);
+  const round = calculateRoundCost(cost, well.acres, 0.70);
+  assert.equal(round.perAcre, cost.perAcreInch * 0.70);
+  assert.equal(round.hours, cost.hoursPerInch * 0.70);
+  assert.equal(round.perCircle, round.perAcre * well.acres);
+  assert.notEqual(round.perAcre, Number((6.59 * 0.70).toFixed(2)));
+  assert.notEqual(round.hours, 73.54 * 0.70);
+  assert.equal(round.perAcre.toFixed(2), '4.61');
+  assert.equal(round.hours.toFixed(2), '51.48');
+  assert.equal(round.perCircle.toFixed(2), '599.43');
+  assert.equal(cost.perAcreInch.toFixed(2), '6.59');
+  assert.equal(cost.hoursPerInch.toFixed(2), '73.54');
+});
+
+test('a round keeps the same share of a seasonal electric charge as the acre-inch rate', () => {
+  const input = { ...well, source: 'electric', price: 0.10, chargePerHp: 20, motorHp: 78 };
+  const withCharge = calculatePumpCost(input);
+  const energyOnly = calculatePumpCost({ ...input, chargePerHp: 0 });
+  const round = calculateRoundCost(withCharge, input.acres, 0.70);
+  assert.equal(round.perAcre, withCharge.perAcreInch * 0.70);
+  assert.ok(round.perAcre > calculateRoundCost(energyOnly, input.acres, 0.70).perAcre);
+  assert.equal(round.hours, withCharge.hoursPerInch * 0.70);
+});
+
+test('invalid or incomplete inputs do not produce a quote', () => {
+  for (const change of [
+    { gpm: 0 }, { acres: 0 }, { inches: 0 }, { performance: 0 }, { lift: NaN },
+    { price: -1 }, { source: 'electric', chargePerHp: 20, motorHp: 0 },
+  ]) {
+    assert.equal(calculatePumpCost({ ...well, ...change }), null);
+  }
+  const cost = calculatePumpCost(well);
+  for (const [acres, inchesPerRound] of [[0, 0.70], [130, 0], [130, -0.01], [130, NaN]]) {
+    assert.equal(calculateRoundCost(cost, acres, inchesPerRound), null);
+  }
+  assert.equal(calculateRoundCost(null, 130, 0.70), null);
+});
+
+test('Southern Public Power 2026 schedules keep the published horsepower and energy prices', () => {
+  assert.equal(sppd.name, 'Southern Public Power District');
+  assert.equal(sppd.effective, '2026-01-01');
+  assert.equal(sppd.energyBlockKwhPerHp, 400);
+  assert.deepEqual(
+    sppd.schedules.map((schedule) => [
+      schedule.code,
+      schedule.chargePerHp,
+      schedule.firstPricePerKwh,
+      schedule.secondPricePerKwh,
+    ]),
+    [
+      ['IRR-A', 26.25, 0.0571, 0.0369],
+      ['IRR-4', 32.25, 0.0673, 0.0461],
+      ['IRR-3', 37, 0.0704, 0.0502],
+      ['IRR-2', 43, 0.0735, 0.0533],
+    ],
+  );
+  for (const schedule of sppd.schedules) {
+    assert.equal('pca' in schedule, false);
+    assert.equal('productionCostAdjustment' in schedule, false);
+  }
+});
+
+test('tiered energy bills the first 400 kWh per hp at the first price', () => {
+  const hp = 100;
+  const block = 400 * hp;
+  assert.equal(tieredEnergyCost(block, hp, 400, 0.0571, 0.0369), block * 0.0571);
+  assert.equal(tieredEnergyCost(block - 1, hp, 400, 0.0571, 0.0369), (block - 1) * 0.0571);
+  const over = 10000;
+  assert.equal(
+    tieredEnergyCost(block + over, hp, 400, 0.0571, 0.0369),
+    block * 0.0571 + over * 0.0369,
+  );
+  assert.equal(tieredEnergyCost(1, 0, 400, 0.0571, 0.0369), null);
+  assert.equal(tieredEnergyCost(-1, hp, 400, 0.0571, 0.0369), null);
+});
+
+test('a scheduled season is the horsepower charge plus tiered energy, with no third adjustment', () => {
+  const hp = 80;
+  const kwh = 500 * hp;
+  const block = 400 * hp;
+  const over = kwh - block;
+  const input = { ...well, motorHp: hp };
+  for (const schedule of sppd.schedules) {
+    const energy = block * schedule.firstPricePerKwh + over * schedule.secondPricePerKwh;
+    const fixed = hp * schedule.chargePerHp;
+    const direct = tieredEnergyCost(
+      kwh,
+      hp,
+      sppd.energyBlockKwhPerHp,
+      schedule.firstPricePerKwh,
+      schedule.secondPricePerKwh,
+    );
+    assert.equal(direct, energy);
+    assert.equal(fixed + energy, hp * schedule.chargePerHp + energy);
+  }
+
+  const underHp = 200;
+  const under = calculateScheduledPumpCost({ ...input, motorHp: underHp }, rates.energyRate(sppd, sppd.schedules[0]));
+  const underKwh = under.unitsPerHour * under.seasonHours;
+  assert.ok(underKwh < sppd.energyBlockKwhPerHp * underHp);
+  assert.ok(Math.abs(under.energyCost - underKwh * 0.0571) < 1e-6);
+  assert.equal(under.fixedCost, underHp * 26.25);
+  assert.ok(Math.abs(under.perCircle - (under.energyCost + under.fixedCost)) < 1e-6);
+  assert.ok(Math.abs(under.perAcreInch - under.perCircle / (well.acres * well.inches)) < 1e-9);
+
+  const overHp = 75;
+  const schedule = sppd.schedules[0];
+  const scheduled = calculateScheduledPumpCost({ ...input, motorHp: overHp }, rates.energyRate(sppd, schedule));
+  const flat = calculatePumpCost({
+    ...well,
+    source: 'electric',
+    price: schedule.firstPricePerKwh,
+    chargePerHp: schedule.chargePerHp,
+    motorHp: overHp,
+  });
+  const used = scheduled.unitsPerHour * scheduled.seasonHours;
+  assert.ok(used > sppd.energyBlockKwhPerHp * overHp);
+  assert.equal(scheduled.unitsPerHour, flat.unitsPerHour);
+  assert.equal(scheduled.fixedCost, flat.fixedCost);
+  assert.ok(scheduled.energyCost < flat.energyCost);
+  assert.ok(Math.abs(scheduled.perCircle - (scheduled.energyCost + scheduled.fixedCost)) < 1e-6);
+  const round = calculateRoundCost(scheduled, well.acres, 0.7);
+  assert.equal(round.perAcre, scheduled.perAcreInch * 0.7);
+
+  const compared = sppd.schedules.map((item) => calculateScheduledPumpCost(
+    { ...input, motorHp: overHp },
+    rates.energyRate(sppd, item),
+  ));
+  for (let i = 1; i < compared.length; i += 1) {
+    assert.ok(compared[i].perAcreInch > compared[i - 1].perAcreInch);
+    assert.ok(compared[i].perCircle > compared[i - 1].perCircle);
+  }
+});
+
+test('manual dollars per kWh stay on the flat MeterCalc price', () => {
+  const manual = calculatePumpCost({ ...well, source: 'electric', price: 0.10 });
+  assert.equal(manual.fixedCost, 0);
+  assert.equal(manual.energyCost, manual.unitsPerHour * 0.10 * manual.seasonHours);
+  assert.equal(manual.perAcreInch.toFixed(2), (manual.perCircle / (well.acres * well.inches)).toFixed(2));
+});
+
+test('the grower page keeps the hundredth-inch round input and uses switches', () => {
+  const page = fs.readFileSync(path.join(root, 'app/grower/pump-cost/PumpCostClient.tsx'), 'utf8');
+  assert.match(page, /step="0\.01"/);
+  assert.match(page, /0\.70/);
+  assert.match(page, /role="switch"/);
+  assert.match(page, /label=\{utility\.name\}/);
+  assert.equal(page.includes('type="checkbox"'), false);
+  assert.equal(page.includes('<p'), false);
+});

@@ -32,7 +32,16 @@ function RecsIcon() {
   );
 }
 
-const ICONS = { fields: FieldsIcon, probes: PinIcon, recs: RecsIcon };
+function PumpIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <circle cx="8" cy="8.5" r="4.75" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M8 8.5 10.4 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+const ICONS = { fields: FieldsIcon, probes: PinIcon, recs: RecsIcon, pump: PumpIcon };
 
 function GrowerFooter() {
   return (

@@ -1,0 +1,177 @@
+// Nebraska Pumping Plant Performance Criteria (NPPPC), water hp-hours per unit.
+// UNL Extension, Center Pivot Irrigation Handbook (EC3017), Table 18, p. 86,
+// “Pumping Plant Performance” column (propane = LPG; 1 MCF = 1,000 ft³).
+// https://extensionpubs.unl.edu/publication/ec3017/2018/pdf/view/ec3017-2018.pdf
+// Gallons per acre-inch is the MeterCalc constant used with that table.
+export const GAL_PER_ACRE_INCH = 27154;
+
+export const energySources = {
+  diesel: { label: 'Diesel', unit: 'gal', whpHours: 12.5 },
+  electric: { label: 'Electric', unit: 'kWh', whpHours: 0.885 },
+  naturalGas: { label: 'Natural gas', unit: 'MCF', whpHours: 61.7 },
+  propane: { label: 'Propane', unit: 'gal', whpHours: 6.89 },
+  gasoline: { label: 'Gasoline', unit: 'gal', whpHours: 8.66 },
+} as const;
+
+export type EnergySourceId = keyof typeof energySources;
+
+const sourceTable = energySources as Record<string, { label: string; unit: string; whpHours: number } | undefined>;
+
+export interface PumpCostInput {
+  gpm: number;
+  lift: number;
+  psi: number;
+  friction?: number;
+  source: string;
+  price: number;
+  performance: number;
+  acres: number;
+  inches: number;
+  chargePerHp?: number;
+  motorHp?: number;
+}
+
+export interface PumpCostResult {
+  unitsPerHour: number;
+  hoursPerInch: number;
+  seasonHours: number;
+  energyCost: number;
+  fixedCost: number;
+  perCircle: number;
+  perHour: number;
+  perAcre: number;
+  perAcreInch: number;
+}
+
+export interface RoundCostResult {
+  perAcre: number;
+  perCircle: number;
+  hours: number;
+}
+
+/** Horsepower charge plus a two-block energy price. No production cost adjustment. */
+export interface ElectricEnergyRate {
+  chargePerHp: number;
+  firstKwhPerHp: number;
+  firstPricePerKwh: number;
+  secondPricePerKwh: number;
+}
+
+export function calculatePumpCost({
+  gpm, lift, psi, friction = 0, source, price, performance, acres, inches,
+  chargePerHp = 0, motorHp = 0,
+}: PumpCostInput): PumpCostResult | null {
+  const criterion = sourceTable[source]?.whpHours;
+  const positive = [criterion, gpm, performance, acres, inches];
+  const nonnegative = [lift, psi, friction, price];
+  if (source === 'electric') {
+    nonnegative.push(chargePerHp);
+    if (chargePerHp > 0) positive.push(motorHp);
+  }
+  if (!positive.every((n) => Number.isFinite(n) && (n as number) > 0) ||
+      !nonnegative.every((n) => Number.isFinite(n) && (n as number) >= 0)) return null;
+
+  const head = lift + psi * 2.31 + friction;
+  const waterHp = gpm * head / 3960;
+  const unitsPerHour = waterHp / (criterion! * performance / 100);
+  const acreInchesPerHour = gpm * 60 / GAL_PER_ACRE_INCH;
+  const hoursPerInch = acres / acreInchesPerHour;
+  const seasonHours = hoursPerInch * inches;
+  const energyCost = unitsPerHour * price * seasonHours;
+  const fixedCost = source === 'electric' && chargePerHp > 0 ? chargePerHp * motorHp : 0;
+  const perCircle = energyCost + fixedCost;
+
+  // All displayed rates include the same share of the seasonal charge.
+  const result = {
+    unitsPerHour, hoursPerInch, seasonHours, energyCost, fixedCost, perCircle,
+    perHour: perCircle / seasonHours,
+    perAcre: perCircle / acres,
+    perAcreInch: perCircle / (acres * inches),
+  };
+  return Object.values(result).every(Number.isFinite) ? result : null;
+}
+
+// One pass around the circle, from the season acre-inch rate, hours per inch, and acres.
+// The acre-inch rate already includes any shared seasonal electric charge.
+export function calculateRoundCost(
+  cost: PumpCostResult | null,
+  acres: number,
+  inchesPerRound: number,
+): RoundCostResult | null {
+  if (!cost || ![cost.perAcreInch, cost.hoursPerInch, acres, inchesPerRound].every((n) => Number.isFinite(n) && n > 0)) {
+    return null;
+  }
+  const perAcre = cost.perAcreInch * inchesPerRound;
+  const result = {
+    perAcre,
+    perCircle: perAcre * acres,
+    hours: cost.hoursPerInch * inchesPerRound,
+  };
+  return Object.values(result).every(Number.isFinite) ? result : null;
+}
+
+/** First block is firstKwhPerHp × hp. kWh above that block use the second price. */
+export function tieredEnergyCost(
+  kwh: number,
+  hp: number,
+  firstKwhPerHp: number,
+  firstPrice: number,
+  secondPrice: number,
+): number | null {
+  const values = [kwh, hp, firstKwhPerHp, firstPrice, secondPrice];
+  if (!values.every((n) => Number.isFinite(n) && n >= 0)) return null;
+  if (!(hp > 0) || !(firstKwhPerHp > 0)) return null;
+  const allowance = firstKwhPerHp * hp;
+  if (kwh <= allowance) return kwh * firstPrice;
+  return allowance * firstPrice + (kwh - allowance) * secondPrice;
+}
+
+/**
+ * Same pumping-plant math as calculatePumpCost, then a tiered electric bill:
+ * horsepower × per-hp charge, plus the two energy blocks. The charge is spread
+ * across acre-inches the same way a flat seasonal charge is.
+ */
+export function calculateScheduledPumpCost(
+  input: Omit<PumpCostInput, 'price' | 'chargePerHp' | 'source' | 'motorHp'> & { motorHp: number },
+  rate: ElectricEnergyRate,
+): PumpCostResult | null {
+  const motorHp = input.motorHp;
+  if (!(Number.isFinite(motorHp) && motorHp > 0)) return null;
+  if (![rate.chargePerHp, rate.firstKwhPerHp, rate.firstPricePerKwh, rate.secondPricePerKwh]
+    .every((n) => Number.isFinite(n) && n >= 0)) return null;
+  if (!(rate.firstKwhPerHp > 0)) return null;
+
+  const usage = calculatePumpCost({
+    ...input,
+    source: 'electric',
+    price: 0,
+    chargePerHp: 0,
+    motorHp: 0,
+  });
+  if (!usage) return null;
+
+  const kwh = usage.unitsPerHour * usage.seasonHours;
+  const energyCost = tieredEnergyCost(
+    kwh,
+    motorHp,
+    rate.firstKwhPerHp,
+    rate.firstPricePerKwh,
+    rate.secondPricePerKwh,
+  );
+  if (energyCost == null) return null;
+
+  const fixedCost = rate.chargePerHp * motorHp;
+  const perCircle = energyCost + fixedCost;
+  const result: PumpCostResult = {
+    unitsPerHour: usage.unitsPerHour,
+    hoursPerInch: usage.hoursPerInch,
+    seasonHours: usage.seasonHours,
+    energyCost,
+    fixedCost,
+    perCircle,
+    perHour: perCircle / usage.seasonHours,
+    perAcre: perCircle / input.acres,
+    perAcreInch: perCircle / (input.acres * input.inches),
+  };
+  return Object.values(result).every(Number.isFinite) ? result : null;
+}
