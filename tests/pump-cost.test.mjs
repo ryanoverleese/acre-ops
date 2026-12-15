@@ -262,6 +262,21 @@ test('3-day corn bushels use the unrounded gap, not the displayed whole dollars'
   assert.equal(cover.bushelsPerAcre.toFixed(1), '2.6');
 });
 
+test('yield line stays quiet and uses one-decimal bushels per acre', () => {
+  assert.equal(
+    pump.yieldOverBase([
+      { label: 'Four Day', bushelsPerAcre: 1.656 },
+      { label: 'Three Day', bushelsPerAcre: 2.611 },
+      { label: 'Two Day', bushelsPerAcre: 3.724 },
+    ]),
+    'Four Day 1.7 bu/ac · Three Day 2.6 · Two Day 3.7 over Anytime',
+  );
+  const line = pump.yieldOverBase([{ label: 'Three Day', bushelsPerAcre: 2.611 }]);
+  assert.equal(line, 'Three Day 2.6 bu/ac over Anytime');
+  assert.equal(pump.yieldOverBase([]), null);
+  assert.doesNotMatch(line, /save|!/i);
+});
+
 test('the grower page keeps the hundredth-inch round input and uses switches', () => {
   const page = fs.readFileSync(path.join(root, 'app/grower/pump-cost/PumpCostClient.tsx'), 'utf8');
   assert.match(page, /step="0\.01"/);
@@ -272,6 +287,12 @@ test('the grower page keeps the hundredth-inch round input and uses switches', (
   assert.match(page, /SPPD rates/);
   assert.match(page, />Base</);
   assert.match(page, /role="switch"/);
+  assert.match(page, /label="More"/);
+  assert.match(page, /useState\(false\)/);
+  const corn = page.indexOf('label="Corn price"');
+  const more = page.indexOf('label="More"');
+  const pressure = page.indexOf('label="Pressure"');
+  assert.ok(corn > 0 && corn < more && pressure > more);
   assert.equal(page.includes('type="checkbox"'), false);
   assert.equal(page.includes('<p'), false);
 });

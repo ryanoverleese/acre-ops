@@ -13935,6 +13935,16 @@ a.grower-activity-jump {
 .pump-compare-label.is-base { background: #F4F6FC; }
 .pump-compare-cell.is-season,
 .pump-compare-label.is-season { font-weight: 600; }
+.pump-compare-cell.is-emphasis,
+.pump-compare-label.is-emphasis { font-weight: 600; color: #1F1E1C; }
+.pump-yield {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--pump-slate);
+}
+.pump-more-fields { margin-top: 12px; }
 .pump-compare-cell { font-size: 15px; font-weight: 400; padding: 6px 4px; }
 .pump-compare-head { padding: 8px 6px; }
 .pump-compare-label { padding: 6px 4px; font-size: 13px; font-weight: 400; }
