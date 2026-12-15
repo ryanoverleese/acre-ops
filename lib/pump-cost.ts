@@ -175,3 +175,34 @@ export function calculateScheduledPumpCost(
   };
   return Object.values(result).every(Number.isFinite) ? result : null;
 }
+
+export interface CornBreakEven {
+  difference: number;
+  /** Whole bushels. Null when the corn price or acres cannot divide the difference. */
+  bushels: number | null;
+  /** Unrounded bushels per acre. Null for the same reason as bushels. */
+  bushelsPerAcre: number | null;
+}
+
+/**
+ * Season-cost gap from a base schedule, then bushels of corn to cover it.
+ * The gap is rounded to cents before dividing. Bushels are whole numbers.
+ */
+export function cornBreakEven(
+  seasonCost: number,
+  baseSeasonCost: number,
+  cornPrice: number,
+  acres: number,
+): CornBreakEven | null {
+  if (![seasonCost, baseSeasonCost].every((n) => Number.isFinite(n))) return null;
+  const difference = Math.round((seasonCost - baseSeasonCost) * 100) / 100;
+  if (!(Number.isFinite(cornPrice) && cornPrice > 0) || !(Number.isFinite(acres) && acres > 0)) {
+    return { difference, bushels: null, bushelsPerAcre: null };
+  }
+  const exact = difference / cornPrice;
+  return {
+    difference,
+    bushels: Math.round(exact),
+    bushelsPerAcre: exact / acres,
+  };
+}

@@ -5,6 +5,7 @@ import {
   calculatePumpCost,
   calculateRoundCost,
   calculateScheduledPumpCost,
+  cornBreakEven,
   energySources,
   type EnergySourceId,
   type PumpCostResult,
@@ -20,6 +21,8 @@ const wholeDollars = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 0,
 });
 const decimal = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+const wholeCount = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const oneDecimal = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 type FormState = {
   gpm: string;
@@ -31,6 +34,7 @@ type FormState = {
   acres: string;
   inches: string;
   roundInches: string;
+  corn: string;
   prices: Record<EnergySourceId, string>;
   district: boolean;
   utilityId: string;
@@ -50,6 +54,7 @@ const initialForm: FormState = {
   acres: '130',
   inches: '12',
   roundInches: '0.70',
+  corn: '4.00',
   prices: {
     diesel: '3.50',
     electric: '0.10',
@@ -216,6 +221,28 @@ export default function PumpCostClient() {
     });
   }, [districtOn, utility, form.motorHp, quote]);
 
+  const cornColumns = useMemo(() => {
+    const base = compared.find((item) => item.schedule.code === 'IRR-A')?.cost?.perCircle;
+    const price = numeric(form.corn);
+    const acres = quote.acres;
+    const cells = compared.map((item) => {
+      if (item.schedule.code === 'IRR-A') return { diff: 'Base', bushels: 'Base', perAcre: 'Base' };
+      const cover = item.cost != null && base != null
+        ? cornBreakEven(item.cost.perCircle, base, price, acres)
+        : null;
+      return {
+        diff: cover ? money(cover.difference) : '—',
+        bushels: cover?.bushels == null ? '—' : wholeCount.format(cover.bushels),
+        perAcre: cover?.bushelsPerAcre == null ? '—' : oneDecimal.format(cover.bushelsPerAcre),
+      };
+    });
+    return {
+      diff: cells.map((cell) => cell.diff),
+      bushels: cells.map((cell) => cell.bushels),
+      perAcre: cells.map((cell) => cell.perAcre),
+    };
+  }, [compared, form.corn, quote.acres]);
+
   const signOut = async () => {
     await fetch('/api/grower-auth', { method: 'DELETE' });
     window.location.href = '/grower/login';
@@ -380,6 +407,19 @@ export default function PumpCostClient() {
                 value={form.roundInches}
                 onChange={(value) => set('roundInches', value)}
               />
+              {districtOn && (
+                <Field
+                  label="Corn"
+                  unit="$/bu"
+                  positive
+                  wide
+                  step="0.01"
+                  decimals={2}
+                  placeholder="4.00"
+                  value={form.corn}
+                  onChange={(value) => set('corn', value)}
+                />
+              )}
             </div>
           </section>
         </div>
@@ -423,6 +463,9 @@ export default function PumpCostClient() {
               <CompareRow label="Acre-inch" schedules={utility.schedules} selectedId={schedule?.id} values={compared.map((item) => money(item.cost?.perAcreInch))} />
               <CompareRow label="Round" schedules={utility.schedules} selectedId={schedule?.id} values={compared.map((item) => money(item.round?.perAcre))} />
               <CompareRow label="Season" schedules={utility.schedules} selectedId={schedule?.id} values={compared.map((item) => whole(item.cost?.perCircle))} />
+              <CompareRow label="Diff" schedules={utility.schedules} selectedId={schedule?.id} values={cornColumns.diff} />
+              <CompareRow label="bu" schedules={utility.schedules} selectedId={schedule?.id} values={cornColumns.bushels} />
+              <CompareRow label="bu/ac" schedules={utility.schedules} selectedId={schedule?.id} values={cornColumns.perAcre} />
             </div>
           </section>
         )}

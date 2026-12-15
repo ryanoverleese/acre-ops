@@ -221,10 +221,50 @@ test('manual dollars per kWh stay on the flat MeterCalc price', () => {
   assert.equal(manual.perAcreInch.toFixed(2), (manual.perCircle / (well.acres * well.inches)).toFixed(2));
 });
 
+test('corn bushels cover the season gap from Anytime at a typed price', () => {
+  assert.deepEqual(pump.cornBreakEven(1000, 0, 4, 130), {
+    difference: 1000,
+    bushels: 250,
+    bushelsPerAcre: 1000 / 4 / 130,
+  });
+  assert.equal((1000 / 4 / 130).toFixed(1), '1.9');
+  assert.equal(pump.cornBreakEven(10, 0, 4, 10).bushels, 3);
+  assert.equal(pump.cornBreakEven(26, 0, 4, 10).bushels, 7);
+  assert.equal(pump.cornBreakEven(26, 0, 4, 10).bushelsPerAcre.toFixed(1), '0.7');
+  assert.deepEqual(pump.cornBreakEven(80.004, 0, 0, 130), {
+    difference: 80,
+    bushels: null,
+    bushelsPerAcre: null,
+  });
+  assert.equal(pump.cornBreakEven(Number.NaN, 10, 4, 130), null);
+
+  const input = { ...well, motorHp: 75 };
+  const costs = sppd.schedules.map((schedule) => calculateScheduledPumpCost(input, rates.energyRate(sppd, schedule)));
+  const base = costs[0];
+  assert.equal(sppd.schedules[0].code, 'IRR-A');
+  assert.equal(pump.cornBreakEven(base.perCircle, base.perCircle, 4, well.acres).bushels, 0);
+  const expected = [
+    ['IRR-4', 861.51, 215, '1.7'],
+    ['IRR-3', 1357.78, 339, '2.6'],
+    ['IRR-2', 1936.34, 484, '3.7'],
+  ];
+  for (const [code, difference, bushels, perAcre] of expected) {
+    const index = sppd.schedules.findIndex((schedule) => schedule.code === code);
+    const cover = pump.cornBreakEven(costs[index].perCircle, base.perCircle, 4, well.acres);
+    assert.equal(cover.difference, difference, code);
+    assert.equal(cover.bushels, bushels, code);
+    assert.equal(cover.bushelsPerAcre.toFixed(1), perAcre, code);
+  }
+});
+
 test('the grower page keeps the hundredth-inch round input and uses switches', () => {
   const page = fs.readFileSync(path.join(root, 'app/grower/pump-cost/PumpCostClient.tsx'), 'utf8');
   assert.match(page, /step="0\.01"/);
   assert.match(page, /0\.70/);
+  assert.match(page, /label="Corn"/);
+  assert.match(page, /placeholder="4\.00"/);
+  assert.match(page, /corn: '4\.00'/);
+  assert.match(page, /'Base'/);
   assert.match(page, /role="switch"/);
   assert.match(page, /label=\{utility\.name\}/);
   assert.equal(page.includes('type="checkbox"'), false);

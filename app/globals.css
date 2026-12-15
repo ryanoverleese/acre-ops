@@ -13767,13 +13767,15 @@ a.grower-activity-jump {
   color: var(--pump-ink);
 }
 .pump-details dd { font-size: 15px; }
-.pump-compare { padding: 8px; }
+.pump-compare { padding: 8px; overflow-x: auto; }
 .pump-compare-grid {
   display: grid;
-  grid-template-columns: 68px repeat(4, minmax(64px, 1fr));
+  grid-template-columns: 52px repeat(4, minmax(0, 1fr));
   gap: 4px;
-  min-width: 340px;
+  min-width: 0;
 }
+.pump-compare-cell,
+.pump-compare-head { white-space: nowrap; }
 .pump-compare-head,
 .pump-compare-cell,
 .pump-compare-label,
@@ -13827,7 +13829,9 @@ a.grower-activity-jump {
   background: #E7EAFB;
   color: var(--pump-indigo);
 }
-.pump-compare-cell { font-size: 13px; }
+.pump-compare-cell { font-size: 12px; padding: 6px 3px; }
+.pump-compare-head { padding: 8px 3px; font-size: 12px; }
+.pump-compare-label { padding: 6px 2px; }
 @media (min-width: 720px) {
   .pump-details { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
