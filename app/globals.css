@@ -14013,4 +14013,126 @@ a.grower-activity-jump {
   }
   .pump-season-hero strong { font-size: clamp(48px, 4vw, 72px); }
 }
+.pump-shell { background: #f4f5f7; }
+.pump-frame { max-width: 960px; margin: 0 auto; }
+.pump-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.pump-card {
+  background: #fff;
+  border: 1px solid #e2e5ea;
+  border-radius: 12px;
+  padding: 16px 16px 12px;
+}
+.pump-card-title, .pump-group {
+  margin: 0 0 12px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+.pump-group { margin: 16px 0 4px; font-size: 13px; }
+.pump-acres {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  min-height: 36px;
+  font-size: 15px;
+}
+.pump-acres span { font-size: 13px; font-weight: 500; color: #666; }
+.pump-acres strong { font-weight: 600; }
+.pump-kicker {
+  margin: 0 0 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #5a5a5a;
+}
+.pump-kicker-season { margin-top: 18px; }
+.pump-scheds { list-style: none; margin: 0; padding: 0; }
+.pump-sched {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #eee;
+}
+.pump-sched-name { font-size: 15px; font-weight: 600; }
+.pump-sched-fig { text-align: right; }
+.pump-sched-num {
+  display: block;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: #1a1a1a;
+}
+.pump-sched-cost {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #5a5a5a;
+}
+.pump-hero-num {
+  margin: 0;
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #2F5D3A;
+}
+.pump-hero-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  text-align: center;
+}
+.pump-hero-split span { font-size: 13px; color: #5a5a5a; }
+.pump-hero-split strong { display: block; margin-top: 4px; font-size: 26px; font-weight: 700; letter-spacing: -0.03em; }
+.pump-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid #eee;
+}
+.pump-note div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: #5a5a5a;
+}
+.pump-note dt { margin: 0; font-weight: 500; }
+.pump-note dd { margin: 0; font-weight: 600; color: #1a1a1a; }
+.pump-well-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  width: 100%;
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid #eee;
+  background: none;
+  color: #1a1a1a;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.pump-well-row span:first-child { font-weight: 600; }
+@media (max-width: 800px) {
+  .pump-grid { grid-template-columns: 1fr; }
+  .pump-answer { order: -1; }
+  .pump-hero-num { font-size: 44px; }
+  .pump-sched-num { font-size: 24px; }
+}
 

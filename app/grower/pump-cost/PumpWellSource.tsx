@@ -163,16 +163,16 @@ export default function PumpWellSource({
 
   const showList = match != null && (match.mode === 'pick' || changing) && (chosen == null || changing);
   const shown = match == null ? [] : (expanded ? [...match.near, ...match.more] : match.near);
-  const showChosen = chosen != null && !changing;
+  const showChosen = chosen != null && !changing && match?.mode === 'pick';
 
   return (
     <div className="grower-login-field">
       {fields.length > 0 && (
         <label className="grower-login-field" htmlFor="pump-field">
-          <span className="grower-login-label">Field</span>
           <select
               id="pump-field"
               className="grower-login-input"
+              aria-label="Field"
               value={fieldId}
               onChange={(event) => {
                 const id = event.target.value;
@@ -192,7 +192,7 @@ export default function PumpWellSource({
       )}
       {unavailable && <div className="grower-list-meta" role="status">Wells unavailable</div>}
       {showChosen && chosen && (
-        <button type="button" className="grower-admin-row" onClick={() => setChanging(true)}>
+        <button type="button" className="pump-well-row" onClick={() => setChanging(true)}>
           <span>{chosen.registration}</span>
           {chosen.gpm != null && <span>{formatWellNumber(chosen.gpm)} gpm</span>}
           {levels(chosen) && <span>{levels(chosen)}</span>}
@@ -207,7 +207,7 @@ export default function PumpWellSource({
               <li key={well.registration}>
                 <button
                   type="button"
-                  className="grower-admin-row"
+                  className="pump-well-row"
                   onClick={() => choose(well)}
                 >
                   <span>{well.registration}</span>
@@ -218,7 +218,7 @@ export default function PumpWellSource({
             ))}
           </ul>
           {match && !expanded && match.more.length > 0 && (
-            <button type="button" className="grower-viewing-link" onClick={() => setExpanded(true)}>More</button>
+            <button type="button" className="grower-viewing-link" onClick={() => setExpanded(true)}>Farther</button>
           )}
         </>
       )}

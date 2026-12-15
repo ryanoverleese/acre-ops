@@ -8,7 +8,6 @@ import {
   cornBreakEven,
   energySources,
   SEASON_INCHES,
-  yieldOverBase,
   type EnergySourceId,
   type PumpCostResult,
 } from '@/lib/pump-cost';
@@ -21,7 +20,6 @@ const wholeDollars = new Intl.NumberFormat('en-US', {
   currency: 'USD',
   maximumFractionDigits: 0,
 });
-const wholeCount = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const oneDecimal = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 type FormState = {
@@ -258,46 +256,14 @@ export default function PumpCostClient() {
     });
   }, [districtOn, utility, form.motorHp, quote]);
 
-  const cornColumns = useMemo(() => {
-    const base = compared.find((item) => item.schedule.code === 'IRR-A')?.cost?.perCircle;
-    const price = numeric(form.corn);
-    const acres = quote.acres;
-    const cells = compared.map((item) => {
-      if (item.schedule.code === 'IRR-A') return { diff: '—', bushels: '—' };
-      const cover = item.cost != null && base != null
-        ? cornBreakEven(item.cost.perCircle, base, price, acres)
-        : null;
-      return {
-        diff: cover ? whole(cover.difference) : '—',
-        bushels: cover?.bushels == null ? '—' : wholeCount.format(cover.bushels),
-      };
-    });
-    return {
-      diff: cells.map((cell) => cell.diff),
-      bushels: cells.map((cell) => cell.bushels),
-    };
-  }, [compared, form.corn, quote.acres]);
-
   const cornPrice = numeric(form.corn);
-  const yieldText = districtOn && cornPrice > 0
-    ? yieldOverBase(compared.flatMap((item) => {
-      if (item.schedule.code === 'IRR-A' || item.cost == null) return [];
-      const base = compared.find((row) => row.schedule.code === 'IRR-A')?.cost?.perCircle;
-      if (base == null) return [];
-      const cover = cornBreakEven(item.cost.perCircle, base, cornPrice, quote.acres);
-      if (cover?.bushelsPerAcre == null) return [];
-      return [{
-        label: item.schedule.name.replace(/ Plus Sunday$/, ''),
-        bushelsPerAcre: cover.bushelsPerAcre,
-      }];
-    }))
-    : null;
-
   const unit = energySources[form.source].unit;
-  const baseCircle = compared.find((item) => item.schedule.code === 'IRR-A')?.cost?.perCircle;
+  const baseRow = compared.find((item) => item.schedule.code === 'IRR-A');
+  const baseCircle = baseRow?.cost?.perCircle;
 
   return (
-    <div className="grower-shell">
+    <div className="grower-shell pump-shell">
+      <div className="pump-frame">
       <header className="grower-top grower-top-home">
         <h1 className="grower-title">Pump cost</h1>
         <button type="button" className="grower-signout" onClick={() => {
@@ -310,37 +276,9 @@ export default function PumpCostClient() {
         }}>Reset</button>
       </header>
 
-      {!districtOn && (
-        <div aria-label="Season">
-          <div className="grower-title">{whole(quote.cost?.perCircle)}</div>
-          <div className="grower-list-meta">
-            Per inch {money(quote.cost?.perAcreInch)} · Per round {money(quote.round?.perAcre)} · Per acre {money(quote.cost?.perAcre)}
-          </div>
-        </div>
-      )}
-      {yieldText && <div className="grower-title">{yieldText}</div>}
-      {districtOn && utility && (
-        <ul className="grower-list" aria-label="Schedules">
-          {compared.map((item) => {
-            const base = item.schedule.code === 'IRR-A';
-            const cover = !base && item.cost != null && baseCircle != null
-              ? cornBreakEven(item.cost.perCircle, baseCircle, cornPrice, quote.acres)
-              : null;
-            return (
-              <li key={item.schedule.id} className="grower-list-row">
-                <span className="grower-list-primary">{item.schedule.shortName}</span>
-                <span className="grower-list-meta">
-                  {base ? <span>Base</span> : cover?.bushelsPerAcre == null ? '—' : `${oneDecimal.format(cover.bushelsPerAcre)} bu/ac`}
-                  {' · '}
-                  {whole(item.cost?.perCircle)}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      <div className="grower-section">
+      <div className="pump-grid">
+      <section className="pump-card" aria-label="Field">
+        <h2 className="pump-card-title">Field</h2>
             <PumpWellSource
               resetKey={wellReset}
               onField={(field) => {
@@ -362,9 +300,9 @@ export default function PumpCostClient() {
                 <Field label="Acres" unit="ac" positive value={form.acres} onChange={(value) => set('acres', value)} />
               )}
               {acresFromField && !moreOpen && (
-                <div className="grower-list-row grower-list-row-static">
-                  <span className="grower-list-primary">Acres</span>
-                  <span className="grower-list-meta">{form.acres} ac</span>
+                <div className="pump-acres">
+                  <span>Acres</span>
+                  <strong>{form.acres} ac</strong>
                 </div>
               )}
               <Field
@@ -381,6 +319,7 @@ export default function PumpCostClient() {
             <Switch label="More" checked={moreOpen} onChange={setMoreOpen} />
             {moreOpen && (
               <div className="grower-login-form">
+                <h3 className="pump-group">Well &amp; Pump</h3>
                 {acresFromField && (
                   <Field label="Acres" unit="ac" positive value={form.acres} onChange={(value) => set('acres', value)} />
                 )}
@@ -395,6 +334,7 @@ export default function PumpCostClient() {
                   value={form.performance}
                   onChange={(value) => set('performance', value)}
                 />
+                <h3 className="pump-group">Energy</h3>
                 <Field
                   label="Horsepower"
                   unit="hp"
@@ -451,24 +391,51 @@ export default function PumpCostClient() {
                 {showFixed && (
                   <Field label="Charge" unit="$/hp" value={form.chargePerHp} onChange={(value) => set('chargePerHp', value)} />
                 )}
-                {districtOn && utility && (
-                  <ul className="grower-list" aria-label="Rates">
-                    {compared.map((item, index) => {
-                      const base = item.schedule.code === 'IRR-A';
-                      return (
-                        <li key={item.schedule.id} className="grower-section-block">
-                          <div className="grower-list-primary">{item.schedule.shortName}</div>
-                          <div className="grower-list-meta">Per inch {money(item.cost?.perAcreInch)} · Per round {money(item.round?.perAcre)}</div>
-                          {!base && (
-                            <div className="grower-list-meta">Extra {cornColumns.diff[index]} · Corn to cover {cornColumns.bushels[index]}</div>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
               </div>
             )}
+      </section>
+      <section className="pump-card pump-answer" aria-label="Answer">
+        {districtOn && utility ? (
+          <>
+            <h2 className="pump-kicker">Bushels per acre to cover a switch from Anytime</h2>
+            <ul className="pump-scheds">
+              {compared.map((item) => {
+                const base = item.schedule.code === 'IRR-A';
+                const cover = !base && item.cost != null && baseCircle != null
+                  ? cornBreakEven(item.cost.perCircle, baseCircle, cornPrice, quote.acres)
+                  : null;
+                return (
+                  <li key={item.schedule.id} className="pump-sched">
+                    <span className="pump-sched-name">{item.schedule.shortName}</span>
+                    <span className="pump-sched-fig">
+                      <span className="pump-sched-num">{base ? <span>Base</span> : cover?.bushelsPerAcre == null ? '—' : oneDecimal.format(cover.bushelsPerAcre)}</span>
+                      <span className="pump-sched-cost">{whole(item.cost?.perCircle)}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <dl className="pump-note">
+              <div><dt>Per inch</dt><dd>{money(baseRow?.cost?.perAcreInch)}</dd></div>
+              <div><dt>Per round</dt><dd>{money(baseRow?.round?.perAcre)}</dd></div>
+            </dl>
+          </>
+        ) : (
+          <>
+            <h2 className="pump-kicker">Cost per acre-inch</h2>
+            <div className="pump-hero-num">{money(quote.cost?.perAcreInch)}</div>
+            <h2 className="pump-kicker pump-kicker-season">Season</h2>
+            <div className="pump-hero-split">
+              <div><span>Per acre</span><strong>{money(quote.cost?.perAcre)}</strong></div>
+              <div><span>Per field</span><strong>{whole(quote.cost?.perCircle)}</strong></div>
+            </div>
+            <dl className="pump-note">
+              <div><dt>Per round</dt><dd>{money(quote.round?.perAcre)}</dd></div>
+            </dl>
+          </>
+        )}
+      </section>
+      </div>
       </div>
     </div>
   );
