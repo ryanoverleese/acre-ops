@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type CSSProperties } from 'react';
-import type { SoilGridModel, SoilPageModel } from '@/lib/soil-temps';
+import { edgeProbeIndex, type SoilGridModel, type SoilPageModel } from '@/lib/soil-temps';
 
 function RainDrop({ quarter }: { quarter: number }) {
   return (
@@ -20,13 +20,92 @@ function Swatch({ color }: { color: string | null }) {
 }
 
 function SoilGrid({ grid }: { grid: SoilGridModel }) {
+  const scrollRef = useRef<HTMLDivElement>(null);
   const style = {
     '--n': grid.dayCount,
     '--rows': grid.rows.length,
   } as CSSProperties;
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    let frame = 0;
+    let shown = '';
+    const filled = (day: number, quarter: number) => grid.rows.some((row) => {
+      const value = row.cells[day]?.blocks[quarter]?.value;
+      return !!value && value !== '\u2013';
+    });
+    const apply = () => {
+      const first = el.querySelector('.soil-row');
+      const days = first ? [...first.querySelectorAll<HTMLElement>('.soil-bc')] : [];
+      const sticky = el.querySelector('.soil-bh');
+      if (!days.length || !sticky) return;
+      const edgeX = sticky.getBoundingClientRect().left - 1;
+      const day = edgeProbeIndex(
+        days.map((cell) => {
+          const rect = cell.getBoundingClientRect();
+          return { left: rect.left, right: rect.right };
+        }),
+        edgeX,
+      );
+      if (day < 0) return;
+      let quarter = 0;
+      let mark: HTMLElement = days[day];
+      // Moisture numbers follow the latest 6-hour block of the edge day that is
+      // still visible. Empty later blocks (the rest of today) are skipped, so
+      // fully right still shows the current readings.
+      if (grid.quarters) {
+        const quarters = [...days[day].querySelectorAll<HTMLElement>('.soil-qq')];
+        const visible = quarters
+          .map((cell, index) => ({ index, left: cell.getBoundingClientRect().left }))
+          .filter((item) => item.left < edgeX + 1);
+        const pool = (visible.length ? visible : quarters.map((_, index) => ({ index, left: 0 })));
+        quarter = pool[pool.length - 1]?.index ?? 0;
+        for (let n = pool.length - 1; n >= 0; n--) {
+          if (filled(day, pool[n].index)) {
+            quarter = pool[n].index;
+            break;
+          }
+        }
+        mark = quarters[quarter] ?? mark;
+      }
+      const key = `${day}:${quarter}`;
+      if (key === shown) return;
+      shown = key;
+      const label = grid.headers[day]?.dateLabel;
+      if (label) {
+        const head = el.querySelector('.soil-bh');
+        if (head) head.textContent = label;
+      }
+      const values = el.querySelectorAll('.soil-bv');
+      grid.rows.forEach((row, rowIndex) => {
+        const cell = values[rowIndex];
+        const block = row.cells[day]?.blocks[quarter];
+        if (cell && block) cell.textContent = block.value;
+      });
+      el.querySelectorAll('.is-mark').forEach((node) => node.classList.remove('is-mark'));
+      mark.classList.add('is-mark');
+    };
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(apply);
+    };
+    el.scrollLeft = el.scrollWidth;
+    shown = '';
+    apply();
+    frame = requestAnimationFrame(apply);
+    el.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [grid]);
+
   return (
     <div className="soil-blocks">
-      <div className="soil-scroll">
+      <div className="soil-scroll" ref={scrollRef}>
         <div
           className={`soil-grid${grid.quarters ? ' is-quarters' : ''}`}
           style={style}
@@ -101,21 +180,13 @@ export default function SoilView({
   model: SoilPageModel | null;
   loadError: boolean;
 }) {
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    rootRef.current?.querySelectorAll<HTMLElement>('.soil-scroll').forEach((el) => {
-      el.scrollLeft = el.scrollWidth;
-    });
-  }, [model]);
-
   const signOut = async () => {
     await fetch('/api/grower-auth', { method: 'DELETE' });
     window.location.href = '/grower/login';
   };
 
   return (
-    <div className="grower-shell soil-page" ref={rootRef}>
+    <div className="grower-shell soil-page">
       <header className="soil-head">
         <div className="soil-title-row">
           <h1 className="grower-title">Soil</h1>

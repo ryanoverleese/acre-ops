@@ -201,14 +201,14 @@ export type PublicSoilSite = {
   waterPoints: SoilPoint[];
 };
 
-export type SoilBlock = { color: string | null; today: boolean; mark: boolean };
+export type SoilBlock = { color: string | null; today: boolean; mark: boolean; value: string };
 export type SoilDayCell = { blocks: SoilBlock[] };
 export type SoilGridModel = {
   quarters: boolean;
   dayCount: number;
   latestDate: string;
   rows: Array<{ depthIn: number; latest: string; cells: SoilDayCell[] }>;
-  headers: Array<{ today: boolean; rains: number[] }>;
+  headers: Array<{ today: boolean; rains: number[]; dateLabel: string }>;
   axis: Array<{ day: number | null; month: string | null; today: boolean; start: boolean }>;
   gradient: string;
   ticks: Array<{ left: string; label: string }>;
@@ -337,12 +337,34 @@ function axisFor(keys: string[], lastKey: string): SoilGridModel['axis'] {
   });
 }
 
+function dayLabel(key: string): string {
+  return fmtBlockDay.format(new Date(`${key}T12:00:00Z`));
+}
+
+/** Index of the day or 6-hour block that contains the right edge, or the nearest one. */
+export function edgeProbeIndex(rects: Array<{ left: number; right: number }>, edgeX: number): number {
+  if (!rects.length) return -1;
+  let nearest = 0;
+  let nearestDist = Infinity;
+  for (let i = 0; i < rects.length; i++) {
+    const rect = rects[i];
+    if (!(rect.right > rect.left)) continue;
+    if (rect.left <= edgeX && rect.right >= edgeX) return i;
+    const dist = rect.right < edgeX ? edgeX - rect.right : rect.left - edgeX;
+    if (dist < nearestDist) {
+      nearestDist = dist;
+      nearest = i;
+    }
+  }
+  return nearest;
+}
+
 function emptyGrid(quarters: boolean, keys: string[], lastKey: string, depths: number[]): SoilGridModel {
-  const headers = keys.map((key) => ({ today: key === lastKey, rains: [] as number[] }));
+  const headers = keys.map((key) => ({ today: key === lastKey, rains: [] as number[], dateLabel: dayLabel(key) }));
   return {
     quarters,
     dayCount: keys.length,
-    latestDate: fmtBlockDay.format(new Date(`${lastKey}T12:00:00Z`)),
+    latestDate: dayLabel(lastKey),
     rows: depths.map((depthIn) => ({
       depthIn,
       latest: DASH,
@@ -372,6 +394,7 @@ function buildTemperature(site: PublicSoilSite, keys: string[], lastKey: string)
           color: isNum(v) ? blockColor(v) : null,
           today,
           mark: today && i === 0,
+          value: deg(v),
         }],
       };
     }),
@@ -423,7 +446,11 @@ function buildMoisture(site: PublicSoilSite, keys: string[], lastKey: string, to
     (rainAt[day] = rainAt[day] || []).push(quarter);
   });
   const grid = emptyGrid(true, keys, lastKey, depths);
-  grid.headers = keys.map((key) => ({ today: key === lastKey, rains: rainAt[key] || [] }));
+  grid.headers = keys.map((key) => ({
+    today: key === lastKey,
+    rains: rainAt[key] || [],
+    dateLabel: dayLabel(key),
+  }));
   grid.rows = depths.map((depthIn, i) => {
     const latest = site.latest.find((r) => r.depthIn === depthIn);
     return {
@@ -437,6 +464,7 @@ function buildMoisture(site: PublicSoilSite, keys: string[], lastKey: string, to
             color: isNum(v) ? waterColor(v) : null,
             today,
             mark: today && i === 0,
+            value: pct(v),
           };
         }),
       })),

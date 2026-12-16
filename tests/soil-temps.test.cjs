@@ -84,6 +84,14 @@ test('the page rounds real Axtell readings and leaves gaps blank', () => {
   assert.equal(page.depths[1].tempColor, null);
   assert.equal(page.depths[1].waterColor, null);
   assert.equal(page.temperature.rows[0].latest, '33°');
+  assert.equal(page.temperature.headers[0].dateLabel, 'Nov 24');
+  assert.equal(page.temperature.headers.at(-1).dateLabel, 'Dec 16');
+  assert.equal(page.temperature.rows[0].cells.at(-1).blocks[0].value, '33°');
+  assert.equal(page.temperature.rows[0].cells[0].blocks[0].value, '\u2013');
+  assert.equal(page.moisture.rows[0].cells.at(-1).blocks[1].value, '27.6%');
+  assert.equal(page.moisture.rows[0].cells.at(-1).blocks[0].value, '\u2013');
+  assert.equal(soil.edgeProbeIndex([{ left: 0, right: 20 }, { left: 23, right: 43 }], 40), 1);
+  assert.equal(soil.edgeProbeIndex([{ left: 0, right: 20 }, { left: 23, right: 43 }], 21), 0);
   assert.equal(page.temperature.axis[0].day, 24);
   assert.equal(page.temperature.axis[0].month, 'Nov');
   assert.equal(page.temperature.headers.at(-1).today, true);
