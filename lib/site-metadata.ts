@@ -26,6 +26,7 @@ export const PAGE_COPY = {
   dashboard: ['Dashboard', 'Season install progress, open repairs, and orders for signed-in staff.'],
   login: ['Sign in', 'Sign in to the Acre Insights Operation Center to open assigned field work.'],
   grower: ['Grower fields', 'Signed-in grower view of fields for one farm.'],
+  growerSoil: ['Soil', 'Soil temperature and moisture by depth for a signed-in grower.'],
   growerLogin: ['Grower sign in', 'Sign in with your farm name or username and PIN to open grower fields.'],
   map: ['Map', 'Staff map of fields, probes, and open repairs.'],
   operations: ['Operations', 'Operations list for signed-in Acre Insights staff.'],
