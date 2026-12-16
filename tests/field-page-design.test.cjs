@@ -50,12 +50,14 @@ test('grower pill tabs point at the existing routes and field detail stays on Fi
     '/grower/fields',
     '/grower/hardware',
     '/grower/recommendations',
+    '/grower/soil',
   ]);
-  assert.deepEqual(nav.GROWER_TABS.map((tab) => tab.label), ['Fields', 'Probes', 'Recs']);
+  assert.deepEqual(nav.GROWER_TABS.map((tab) => tab.label), ['Fields', 'Probes', 'Recs', 'Soil']);
   assert.equal(nav.growerTabForPath('/grower/fields/42'), 'fields');
   assert.equal(nav.growerTabForPath('/grower'), 'fields');
   assert.equal(nav.growerTabForPath('/grower/hardware'), 'probes');
   assert.equal(nav.growerTabForPath('/grower/recommendations'), 'recs');
+  assert.equal(nav.growerTabForPath('/grower/soil'), 'soil');
   assert.equal(nav.growerTabForPath('/grower/login'), null);
   const detail = fs.readFileSync(path.join(__dirname, '../app/grower/fields/[id]/FieldDetailClient.tsx'), 'utf8');
   assert.equal(detail.includes('Water recommendations'), false);

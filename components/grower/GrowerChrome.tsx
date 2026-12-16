@@ -32,7 +32,17 @@ function RecsIcon() {
   );
 }
 
-const ICONS = { fields: FieldsIcon, probes: PinIcon, recs: RecsIcon };
+function SoilIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M6.5 9.2V3.5a1.5 1.5 0 0 1 3 0v5.7a3 3 0 1 1-3 0z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+      <circle cx="8" cy="11.6" r="1.4" fill="currentColor" />
+      <path d="M8 7.2v3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+const ICONS = { fields: FieldsIcon, probes: PinIcon, recs: RecsIcon, soil: SoilIcon };
 
 function GrowerFooter() {
   return (

@@ -28,6 +28,7 @@ const PAGE_VIEWS = new Set([
   '/grower/fields',
   '/grower/hardware',
   '/grower/recommendations',
+  '/grower/soil',
 ]);
 
 const CHICAGO = new Intl.DateTimeFormat('en-US', {
@@ -93,6 +94,7 @@ export function describeGrowerActivity(event: {
   if (event.path === '/grower/hardware') return 'Probes';
   if (event.path === '/grower/recommendations') return 'Recommendations';
   if (event.path === '/grower/fields') return 'Fields';
+  if (event.path === '/grower/soil') return 'Soil';
   const name = event.fieldName?.trim();
   if (name) return `Field · ${name}`;
   const id = event.fieldId ?? fieldIdFromGrowerPath(event.path);

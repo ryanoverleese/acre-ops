@@ -13551,3 +13551,276 @@ a.grower-activity-jump {
   font-size: 14px;
 }
 
+/* Grower soil: phone cards first. Wide screens put the summary beside the depths
+   and the two grids beside each other. The fixed pill sits on the footer, not the cards. */
+.soil-page .grower-title {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #1F1E1C;
+}
+.soil-head { margin-bottom: 14px; }
+.soil-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.soil-title-row .grower-signout { padding-top: 0; padding-bottom: 0; min-height: 32px; }
+.soil-sub {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: #5A5A5A;
+}
+.soil-sub time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.soil-top, .soil-grids { display: flex; flex-direction: column; gap: 12px; }
+.soil-grids { margin-top: 12px; }
+.soil-card {
+  border: 1px solid #D8D5CE;
+  border-radius: 6px;
+  background: #fff;
+  padding: 14px 14px 16px;
+  min-width: 0;
+}
+.soil-card h2 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: #1A1A1A;
+}
+.soil-now-kicker { margin: 0; font-size: 13px; color: #6F8A6B; }
+.soil-now-value {
+  margin: 4px 0 0;
+  font-size: 64px;
+  line-height: 1;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: #1F1E1C;
+}
+.soil-now-unit { margin: 6px 0 0; font-size: 13px; color: #5A5A5A; }
+.soil-unit { font-size: 0.8em; }
+.soil-today { margin-top: 16px; padding-top: 12px; border-top: 1px solid #EFEDE6; }
+.soil-today-kicker { margin: 0 0 6px; font-size: 13px; color: #5A5A5A; }
+.soil-today-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.soil-today-row > div { min-width: 0; }
+.soil-today-row > div + div { border-left: 1px solid #EFEDE6; padding-left: 16px; }
+.soil-stat-v, .soil-stat-l { display: block; }
+.soil-stat-v {
+  font-size: 26px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: #1F1E1C;
+}
+.soil-stat-l { margin-top: 3px; font-size: 13px; color: #5A5A5A; }
+.soil-depths { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.soil-depths th {
+  position: static;
+  top: auto;
+  z-index: auto;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+  color: #5A5A5A;
+  background: transparent;
+  padding: 0 0 8px;
+  border-bottom: 1px solid #E6E2DA;
+}
+.soil-depths td {
+  padding: 7px 0;
+  border-bottom: 1px solid #EFEDE6;
+  font-size: 15px;
+  color: #1A1A1A;
+  background: transparent;
+}
+.soil-depths tbody tr:nth-child(even),
+.soil-depths tbody tr:hover { background: transparent; }
+.soil-depths tr:last-child td { border-bottom: 0; padding-bottom: 2px; }
+.soil-depths th:first-child, .soil-depths td:first-child { width: 30%; }
+.soil-depths th:nth-child(2), .soil-depths td:nth-child(2) { width: 34%; }
+.soil-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  vertical-align: -2px;
+  margin-right: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: #f1f2f4;
+}
+.soil-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  margin: 0;
+}
+.soil-scroll::-webkit-scrollbar { display: none; }
+.soil-grid {
+  --dw: 18px;
+  --rh: 22px;
+  --rows: 9;
+  display: grid;
+  grid-template-columns: 32px repeat(var(--n), minmax(var(--dw), 1fr)) 48px;
+  grid-auto-rows: var(--rh);
+  gap: 3px;
+  width: max(100%, calc(32px + 48px + var(--n) * var(--dw) + (var(--n) + 1) * 3px));
+  padding-top: 22px;
+  padding-bottom: 30px;
+  align-items: stretch;
+}
+.soil-grid .soil-bd {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  background: #fff;
+  font-size: 12px;
+  color: #666;
+  font-variant-numeric: tabular-nums;
+  padding-right: 6px;
+  white-space: nowrap;
+  box-shadow: -16px 0 0 #fff, 2px 0 0 #fff;
+}
+.soil-grid .soil-bv,
+.soil-grid .soil-bh {
+  position: sticky;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  background: #fff;
+  padding-left: 8px;
+  white-space: nowrap;
+  box-shadow: -2px 0 0 #fff, 16px 0 0 #fff;
+}
+.soil-grid .soil-bv {
+  font-size: 13px;
+  font-weight: 600;
+  color: #111;
+  font-variant-numeric: tabular-nums;
+}
+.soil-grid .soil-bh { font-size: 12px; color: #666; align-self: end; }
+.soil-bc { background: #f1f2f4; border-radius: 1px; position: relative; min-width: 0; }
+.soil-bc.is-today { position: relative; }
+.soil-bc.is-mark::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: -4px;
+  height: calc(var(--rows) * var(--rh) + (var(--rows) - 1) * 3px + 8px);
+  border: 1.5px solid #222;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 2;
+}
+.soil-btl, .soil-rd { position: relative; overflow: visible; }
+.soil-btl span {
+  position: absolute;
+  right: 0;
+  bottom: 5px;
+  font-size: 12px;
+  line-height: 1;
+  color: #111;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.soil-drop {
+  position: absolute;
+  bottom: 1px;
+  width: 8px;
+  height: 11px;
+  transform: translateX(-50%);
+  display: block;
+  pointer-events: none;
+}
+.soil-drop.soil-q0 { left: 12.5%; }
+.soil-drop.soil-q1 { left: 37.5%; }
+.soil-drop.soil-q2 { left: 62.5%; }
+.soil-drop.soil-q3 { left: 87.5%; }
+.soil-grid.is-quarters .soil-bq {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: transparent;
+  border-radius: 0;
+}
+.soil-qq { background: #f1f2f4; border-radius: 1px; min-width: 0; position: relative; }
+.soil-qq.is-mark::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: -4px;
+  height: calc(var(--rows) * var(--rh) + (var(--rows) - 1) * 3px + 8px);
+  border: 1.5px solid #222;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 2;
+}
+.soil-bx {
+  position: relative;
+  font-size: 11px;
+  line-height: 1.15;
+  color: #666;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: visible;
+}
+.soil-bx i {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: 4px;
+  margin-left: -0.5px;
+  background: #9aa1a8;
+}
+.soil-bx span {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+.soil-bx b { display: block; font-weight: 400; color: #888; }
+.soil-bx.is-start span { left: 0; transform: none; text-align: left; }
+.soil-bx.is-today span { color: #111; font-weight: 600; }
+.soil-bx.is-today b { color: #666; }
+.soil-key { margin: 4px 0 0 32px; width: 200px; }
+.soil-key-bar { height: 6px; border-radius: 1px; }
+.soil-key ol { position: relative; list-style: none; height: 16px; margin: 4px 0 0; padding: 0; }
+.soil-key li {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 12px;
+  color: #666;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (min-width: 1024px) {
+  .soil-page .grower-title { font-size: 28px; }
+  .soil-sub { font-size: 14px; }
+  .soil-top, .soil-grids { display: grid; grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .soil-grids { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: 16px; }
+  .soil-card h2 { font-size: 16px; }
+  .soil-now-value { font-size: 72px; }
+  .soil-scroll { scrollbar-width: thin; }
+  .soil-grid { --rh: 22px; }
+  .soil-grid .soil-bd { font-size: 13px; }
+  .soil-grid .soil-bv { font-size: 14px; }
+  .soil-key { width: 240px; }
+}
+
