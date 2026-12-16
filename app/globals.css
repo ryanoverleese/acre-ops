@@ -13656,27 +13656,45 @@ a.grower-activity-jump {
   border: 1px solid rgba(0, 0, 0, 0.06);
   background: #f1f2f4;
 }
+.soil-frame {
+  --dw: 18px;
+  --rh: 22px;
+  --rows: 9;
+  display: flex;
+  align-items: flex-start;
+}
 .soil-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   margin: 0;
+  scroll-snap-type: x mandatory;
+  scroll-padding-right: 3px;
 }
 .soil-scroll::-webkit-scrollbar { display: none; }
 .soil-grid {
-  --dw: 18px;
-  --rh: 22px;
-  --rows: 9;
   display: grid;
-  grid-template-columns: 32px repeat(var(--n), minmax(var(--dw), 1fr)) 48px;
+  grid-template-columns: 32px repeat(var(--n), minmax(var(--dw), 1fr));
   grid-auto-rows: var(--rh);
   gap: 3px;
-  width: max(100%, calc(32px + 48px + var(--n) * var(--dw) + (var(--n) + 1) * 3px));
+  width: max(100%, calc(32px + var(--n) * var(--dw) + var(--n) * 3px + 3px));
   padding-top: 22px;
+  padding-right: 3px;
   padding-bottom: 30px;
   align-items: stretch;
+}
+.soil-pin {
+  flex: 0 0 52px;
+  display: grid;
+  grid-auto-rows: var(--rh);
+  gap: 3px;
+  box-sizing: border-box;
+  padding: 22px 0 30px 8px;
+  background: #fff;
 }
 .soil-grid .soil-bd {
   position: sticky;
@@ -13693,32 +13711,28 @@ a.grower-activity-jump {
   white-space: nowrap;
   box-shadow: -16px 0 0 #fff, 2px 0 0 #fff;
 }
-.soil-grid .soil-bv,
-.soil-grid .soil-bh {
-  position: sticky;
-  right: 0;
-  z-index: 4;
+.soil-pin .soil-bv,
+.soil-pin .soil-bh {
   display: flex;
   align-items: center;
   background: #fff;
-  padding-left: 8px;
   white-space: nowrap;
-  box-shadow: -2px 0 0 #fff, 16px 0 0 #fff;
 }
-.soil-grid .soil-bv {
+.soil-pin .soil-bv {
   font-size: 13px;
   font-weight: 600;
   color: #111;
   font-variant-numeric: tabular-nums;
 }
-.soil-grid .soil-bh { font-size: 12px; color: #666; align-self: end; }
+.soil-pin .soil-bh { font-size: 12px; color: #666; align-self: end; }
 .soil-bc { background: #f1f2f4; border-radius: 1px; position: relative; min-width: 0; }
+.soil-snap { scroll-snap-align: end; }
 .soil-bc.is-today { position: relative; }
 .soil-bc.is-mark::after {
   content: "";
   position: absolute;
-  left: -3px;
-  right: -3px;
+  left: -2px;
+  right: -2px;
   top: -4px;
   height: calc(var(--rows) * var(--rh) + (var(--rows) - 1) * 3px + 8px);
   border: 1.5px solid #222;
@@ -13820,7 +13834,7 @@ a.grower-activity-jump {
   .soil-scroll { scrollbar-width: thin; }
   .soil-grid { --rh: 22px; }
   .soil-grid .soil-bd { font-size: 13px; }
-  .soil-grid .soil-bv { font-size: 14px; }
+  .soil-pin .soil-bv { font-size: 14px; }
   .soil-key { width: 240px; }
 }
 

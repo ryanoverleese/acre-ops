@@ -20,16 +20,17 @@ function Swatch({ color }: { color: string | null }) {
 }
 
 function SoilGrid({ grid }: { grid: SoilGridModel }) {
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const style = {
     '--n': grid.dayCount,
     '--rows': grid.rows.length,
   } as CSSProperties;
 
   useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    let frame = 0;
+    const frame = frameRef.current;
+    const el = frame?.querySelector<HTMLElement>('.soil-scroll');
+    if (!frame || !el) return;
+    let frameId = 0;
     let shown = '';
     const filled = (day: number, quarter: number) => grid.rows.some((row) => {
       const value = row.cells[day]?.blocks[quarter]?.value;
@@ -38,9 +39,9 @@ function SoilGrid({ grid }: { grid: SoilGridModel }) {
     const apply = () => {
       const first = el.querySelector('.soil-row');
       const days = first ? [...first.querySelectorAll<HTMLElement>('.soil-bc')] : [];
-      const sticky = el.querySelector('.soil-bh');
-      if (!days.length || !sticky) return;
-      const edgeX = sticky.getBoundingClientRect().left - 1;
+      if (!days.length) return;
+      // Just inside the scrollport, clear of the pinned column beside it.
+      const edgeX = el.getBoundingClientRect().right - 3;
       const day = edgeProbeIndex(
         days.map((cell) => {
           const rect = cell.getBoundingClientRect();
@@ -51,9 +52,8 @@ function SoilGrid({ grid }: { grid: SoilGridModel }) {
       if (day < 0) return;
       let quarter = 0;
       let mark: HTMLElement = days[day];
-      // Moisture numbers follow the latest 6-hour block of the edge day that is
-      // still visible. Empty later blocks (the rest of today) are skipped, so
-      // fully right still shows the current readings.
+      // Whole days snap to the edge. Moisture still reads the latest 6-hour
+      // block of that day, skipping empty blocks later the same day.
       if (grid.quarters) {
         const quarters = [...days[day].querySelectorAll<HTMLElement>('.soil-qq')];
         const visible = quarters
@@ -74,30 +74,30 @@ function SoilGrid({ grid }: { grid: SoilGridModel }) {
       shown = key;
       const label = grid.headers[day]?.dateLabel;
       if (label) {
-        const head = el.querySelector('.soil-bh');
+        const head = frame.querySelector('.soil-bh');
         if (head) head.textContent = label;
       }
-      const values = el.querySelectorAll('.soil-bv');
+      const values = frame.querySelectorAll('.soil-pin .soil-bv');
       grid.rows.forEach((row, rowIndex) => {
         const cell = values[rowIndex];
         const block = row.cells[day]?.blocks[quarter];
         if (cell && block) cell.textContent = block.value;
       });
-      el.querySelectorAll('.is-mark').forEach((node) => node.classList.remove('is-mark'));
+      frame.querySelectorAll('.is-mark').forEach((node) => node.classList.remove('is-mark'));
       mark.classList.add('is-mark');
     };
     const onScroll = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(apply);
+      cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(apply);
     };
     el.scrollLeft = el.scrollWidth;
     shown = '';
     apply();
-    frame = requestAnimationFrame(apply);
+    frameId = requestAnimationFrame(apply);
     el.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
     return () => {
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(frameId);
       el.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
@@ -105,58 +105,63 @@ function SoilGrid({ grid }: { grid: SoilGridModel }) {
 
   return (
     <div className="soil-blocks">
-      <div className="soil-scroll" ref={scrollRef}>
-        <div
-          className={`soil-grid${grid.quarters ? ' is-quarters' : ''}`}
-          style={style}
-          role="img"
-          aria-label={grid.quarters ? 'Soil moisture by depth' : 'Soil temperature by depth'}
-        >
-          <div className="soil-bd" />
-          {grid.headers.map((header, j) => (
-            <div key={`h${j}`} className={[header.today ? 'soil-btl' : '', header.rains.length ? 'soil-rd' : ''].filter(Boolean).join(' ') || undefined}>
-              {header.rains.map((q) => <RainDrop key={q} quarter={q} />)}
-              {header.today ? <span>Today</span> : null}
-            </div>
-          ))}
+      <div className="soil-frame" ref={frameRef} style={style}>
+        <div className="soil-scroll">
+          <div
+            className={`soil-grid${grid.quarters ? ' is-quarters' : ''}`}
+            role="img"
+            aria-label={grid.quarters ? 'Soil moisture by depth' : 'Soil temperature by depth'}
+          >
+            <div className="soil-bd" />
+            {grid.headers.map((header, j) => (
+              <div key={`h${j}`} className={[header.today ? 'soil-btl' : '', header.rains.length ? 'soil-rd' : ''].filter(Boolean).join(' ') || undefined}>
+                {header.rains.map((q) => <RainDrop key={q} quarter={q} />)}
+                {header.today ? <span>Today</span> : null}
+              </div>
+            ))}
+
+            {grid.rows.map((row, rowIndex) => (
+              <div key={row.depthIn} className="soil-row" style={{ display: 'contents' }}>
+                <div className="soil-bd"><DepthLabel depth={row.depthIn} /></div>
+                {row.cells.map((cell, j) => (
+                  grid.quarters ? (
+                    <div key={j} className={['soil-bc soil-bq', rowIndex === 0 ? 'soil-snap' : ''].filter(Boolean).join(' ')}>
+                      {cell.blocks.map((block, q) => (
+                        <span
+                          key={q}
+                          className={['soil-qq', block.today ? 'is-today' : '', block.mark ? 'is-mark' : ''].filter(Boolean).join(' ')}
+                          style={block.color ? { background: block.color } : undefined}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div
+                      key={j}
+                      className={['soil-bc', rowIndex === 0 ? 'soil-snap' : '', cell.blocks[0]?.today ? 'is-today' : '', cell.blocks[0]?.mark ? 'is-mark' : ''].filter(Boolean).join(' ')}
+                      style={cell.blocks[0]?.color ? { background: cell.blocks[0].color } : undefined}
+                    />
+                  )
+                ))}
+              </div>
+            ))}
+
+            <div className="soil-bd" />
+            {grid.axis.map((tick, j) => (
+              <div key={`a${j}`} className={['soil-bx', tick.today ? 'is-today' : '', tick.start ? 'is-start' : ''].filter(Boolean).join(' ')}>
+                {tick.day != null ? (
+                  <>
+                    <i />
+                    <span>{tick.day}{tick.month ? <b>{tick.month}</b> : null}</span>
+                  </>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="soil-pin">
           <div className="soil-bh">{grid.latestDate}</div>
-
           {grid.rows.map((row) => (
-            <div key={row.depthIn} className="soil-row" style={{ display: 'contents' }}>
-              <div className="soil-bd"><DepthLabel depth={row.depthIn} /></div>
-              {row.cells.map((cell, j) => (
-                grid.quarters ? (
-                  <div key={j} className="soil-bc soil-bq">
-                    {cell.blocks.map((block, q) => (
-                      <span
-                        key={q}
-                        className={['soil-qq', block.today ? 'is-today' : '', block.mark ? 'is-mark' : ''].filter(Boolean).join(' ')}
-                        style={block.color ? { background: block.color } : undefined}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <div
-                    key={j}
-                    className={['soil-bc', cell.blocks[0]?.today ? 'is-today' : '', cell.blocks[0]?.mark ? 'is-mark' : ''].filter(Boolean).join(' ')}
-                    style={cell.blocks[0]?.color ? { background: cell.blocks[0].color } : undefined}
-                  />
-                )
-              ))}
-              <div className="soil-bv">{row.latest}</div>
-            </div>
-          ))}
-
-          <div className="soil-bd" />
-          {grid.axis.map((tick, j) => (
-            <div key={`a${j}`} className={['soil-bx', tick.today ? 'is-today' : '', tick.start ? 'is-start' : ''].filter(Boolean).join(' ')}>
-              {tick.day != null ? (
-                <>
-                  <i />
-                  <span>{tick.day}{tick.month ? <b>{tick.month}</b> : null}</span>
-                </>
-              ) : null}
-            </div>
+            <div key={row.depthIn} className="soil-bv">{row.latest}</div>
           ))}
           <div className="soil-bv" />
         </div>
