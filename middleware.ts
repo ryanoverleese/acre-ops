@@ -183,6 +183,6 @@ export const config = {
     // auth() here renews the session after sign-out has already cleared it.
     // Exclude only /api/auth and its children, not similarly named app routes.
     // robots.txt and sitemap.xml stay public and list no private routes.
-    '/((?!api/auth(?:/|$)|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest\\.json|installer-manifest\\.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+    '/((?!api/auth(?:/|$)|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest\\.json|installer-manifest\\.json|grower-manifest\\.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 };
